@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-CarWithin 车型库 + 张雪自动启动 补丁（CI 用，v3.5）。
+CarWithin 车型库 + 张雪自动启动 补丁（CI 用，v3.6）。
 
 每次构建都先从上游 main 取干净的 .swift 再打补丁，仓库里被改脏的文件会被忽略。
 1. 「当前输出」只留摩托车：九号 / 台铃 / 极核 移出菜单。
@@ -17,7 +17,6 @@ CarWithin 车型库 + 张雪自动启动 补丁（CI 用，v3.5）。
 import pathlib
 import re
 import sys
-import time
 import urllib.request
 
 UP = "https://raw.githubusercontent.com/xmz28/CarWithin/main/"
@@ -26,7 +25,7 @@ BRANDS = [
     ("张雪", [("zhangxue500F", "张雪 500F"), ("zhangxue500RR", "张雪 500RR"), ("zhangxue820RR", "张雪 820RR")]),
     ("春风", [("cfmoto125AURA", "春风 125AURA"), ("cfmoto150SC", "春风 150SC"), ("cfmoto450CLC", "春风 450CLC"), ("cfmoto450SR", "春风 450SR"), ("cfmoto450SRS", "春风 450SRS"), ("cfmoto800MT", "春风 800MT"), ("cfmoto1000MTX", "春风 1000MT-X"), ("cfmoto1250TRG", "春风 1250TR-G")]),
     ("钱江", [("qjHong150RS", "钱江 鸿150RS"), ("qjHong250", "钱江 鸿250"), ("qjSai421", "钱江 赛421"), ("qjSai421S", "钱江 赛421S"), ("qjShan600", "钱江 闪600"), ("qjSai600", "钱江 赛600"), ("qjSai600RS", "钱江 赛600RS"), ("qjSai800", "钱江 赛800")]),
-    ("无极", [("vogeCU250", "无极 CU250"), ("voge525R", "无极 525R"), ("voge525DSX", "无极 525DSX"), ("vogeCU625", "无极 CU625")]),
+    ("无极", [("vogeCU250", "无极 CU250"), ("voge525R", "无极 525R"), ("voge525DSX", "无极 525DSX"), ("vogeCU625", "无极 625X")]),
     ("奔达", [("bdJinjila450", "奔达 金吉拉450"), ("bdHuishi450", "奔达 灰石450"), ("bdHeiqi600", "奔达 黑旗600")]),
     ("豪爵", [("haojueADX125Plus", "豪爵 ADX125 Plus"), ("haojueUFR150A", "豪爵 UFR150A"), ("haojueTR300", "豪爵 TR300")]),
     ("贝纳利", [("benelliTornado550", "贝纳利 Tornado550"), ("benelliTRK552X", "贝纳利 TRK552X"), ("benelliTRK702", "贝纳利 TRK702"), ("benelliTRK702X", "贝纳利 TRK702X"), ("benelliTRK902X", "贝纳利 TRK902X")]),
@@ -324,8 +323,9 @@ def patch_receiver(text):
         if new in text:
             print(f"  {label}：已存在，跳过")
             continue
-        if text.count(old) != 1:
-            sys.exit(f"FAIL {label} 锚点命中 {text.count(old)} 次（应为 1）")
+        hits = text.count(old)
+        if hits != 1:
+            sys.exit(f"FAIL {label} 锚点命中 {hits} 次（应为 1）——上游源码又改动过，把这一行日志发给作者")
         text = text.replace(old, new, 1)
         print(f"  {label}：已写入")
     return text
@@ -340,20 +340,24 @@ def patch_probe(text):
 
 
 def fetch(relative, root):
+    # 不拼查询参数：带 ?v= 的地址在部分 CDN 节点会返回错误页，被当成源码用。
     try:
-        request = urllib.request.Request(UP + relative + f"?v={int(time.time())}",
+        request = urllib.request.Request(UP + relative,
                                          headers={"Cache-Control": "no-cache", "Pragma": "no-cache"})
-        with urllib.request.urlopen(request, timeout=30) as r:
-            body = r.read().decode("utf-8")
-        if body.strip():
-            print(f"base {relative}：{len(body)} 字符（上游 main）")
-            return body
+        with urllib.request.urlopen(request, timeout=30) as response:
+            body = response.read().decode("utf-8", "replace")
+        if len(body) < 500 or "import" not in body or "<html" in body[:200].lower():
+            raise ValueError(f"内容不像 Swift 源码（{len(body)} 字符）")
+        print(f"base {relative}：{len(body)} 字符（上游 main）")
+        return body
     except Exception as e:
         print(f"note {relative}：取上游失败（{e}），改用仓库内文件")
-    p = pathlib.Path(root) / relative
-    if not p.is_file():
-        sys.exit(f"FAIL 上游不可达且仓库内也没有 {relative}")
-    return p.read_text(encoding="utf-8")
+    path = pathlib.Path(root) / relative
+    if not path.is_file():
+        sys.exit(f"FAIL 上游不可达，且仓库内也没有 {relative}")
+    body = path.read_text(encoding="utf-8")
+    print(f"base {relative}：{len(body)} 字符（仓库内）")
+    return body
 
 
 def verify(profile, receiver, probe):
