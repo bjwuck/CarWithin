@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-CarWithin 车型库 + 张雪自动启动 补丁（CI 用，v3.8）。
+CarWithin 车型库 + 张雪自动启动 补丁（CI 用，v3.10）。
 
 每次构建都先从上游 main 取干净的 .swift 再打补丁，仓库里被改脏的文件会被忽略。
 1. 「当前输出」只留摩托车：九号 / 台铃 / 极核 移出菜单。
@@ -10,11 +10,15 @@ CarWithin 车型库 + 张雪自动启动 补丁（CI 用，v3.8）。
 4. 全部条目不再追加「（实验）」后缀。
 5. 仪表自动启动：春风走 PXC 10930 探测，张雪 / 凯越走 Erya 11111 握手。
 6. 摩托车仪表连接卡片的标题与说明跟着当前车型走，端口与默认地址按传输方式生成。
+7. 打开 App 的文件共享，并把 Documents/IdentityImport 识别为待导入目录：
+   把 certificate.p7b、leaf.cer、private.x963 放进该目录后重开 App，会自动导入 MFi 身份。
+8. Documents 里的导入文件无效时回退到内置资源或 Keychain，不会因为一个坏文件把可用身份顶掉。
 
 用法（仓库根目录）：python3 .github/zhangxue_patch_v3.py
 """
 
 import pathlib
+import plistlib
 import re
 import sys
 import urllib.request
@@ -140,11 +144,7 @@ enum EryaAutoStartProbe {
 EDITS = [
     ("⑥ 自动启动端点",
      r'''    private func instrumentAutoStartEndpoint() -> (local: String, target: String, key: String)? {
-        guard outputMode.cfmoto, let local = ReceiverConfiguration.wifiIPv4Address() else { return nil }
-        let typed = cfmotoAddressField.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        guard let target = typed.isEmpty ? PxcConnection.gateway(for: local) : typed else { return nil }
-        return (local, target, "\(outputMode.rawValue):\(local):\(target)")
-    }''',
+        guard outputMode.cfmoto, let local = ReceiverConfiguration.wifiIPv4Address() else { return nil }''',
      r'''    private func instrumentAutoStartEndpoint() -> (local: String, target: String, key: String)? {
         guard let local = ReceiverConfiguration.wifiIPv4Address() else { return nil }
         if outputMode.cfmoto {
@@ -232,6 +232,38 @@ EDITS = [
      r'''        motorcycleCard.isHidden = !showsLocalOutput || outputMode.motorcycleProfile == nil
         motorcycleCardTitleLabel?.text = motorcycleCardTitleText
         motorcycleCardHelpLabel?.text = motorcycleCardGuideText'''),
+    ("⑰ 身份自动导入",
+     r'''    private func loadIdentity() {
+        let importing = ProcessInfo.processInfo.arguments.contains("--import-mfi-identity")''',
+     r'''    private static func stagedIdentityReady() -> Bool {
+        guard let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return false }
+        let directory = documents.appendingPathComponent("IdentityImport", isDirectory: true)
+        return ["certificate.p7b", "leaf.cer", "private.x963"].allSatisfy {
+            FileManager.default.fileExists(atPath: directory.appendingPathComponent($0).path)
+        }
+    }
+    private func loadIdentity() {
+        let importing = ProcessInfo.processInfo.arguments.contains("--import-mfi-identity") || Self.stagedIdentityReady()'''),
+    ("⑲ 身份导入回退",
+     r'''        } catch {
+            identity = nil
+            statusLabel.text = CWL("尚未导入有效的 MFi 身份"); startButton.isEnabled = false
+            log(CWL("请通过 Documents/IdentityImport 导入 certificate.p7b、leaf.cer 和 private.x963。错误：{1}", [String(describing: error.localizedDescription)]))
+            if importing { saveIdentityImportResult("failure: \(error.localizedDescription)") }
+        }''',
+     r'''        } catch {
+            if let fallback = (try? AccessoryIdentityStore.load()) ?? (try? AccessoryIdentityStore.loadFromBundle()) {
+                identity = fallback
+                startButton.isEnabled = true
+                statusLabel.text = CWL("可以开始连接")
+                log(CWL("Documents 里的身份文件无效，已改用内置或已保存的身份"))
+            } else {
+                identity = nil
+                statusLabel.text = CWL("尚未导入有效的 MFi 身份"); startButton.isEnabled = false
+                log(CWL("请通过 Documents/IdentityImport 导入 certificate.p7b、leaf.cer 和 private.x963。错误：{1}", [String(describing: error.localizedDescription)]))
+                if importing { saveIdentityImportResult("failure: \(error.localizedDescription)") }
+            }
+        }'''),
     ("⑯ 标题回调",
      r'''        let titleLabel = UILabel()
         titleLabel.text = title
@@ -341,14 +373,26 @@ def patch_probe(text):
     return text.rstrip("\n") + "\n" + PROBE
 
 
-def fetch(relative, root):
+def patch_plist(text):
+    data = plistlib.loads(text.encode("utf-8"))
+    changed = [key for key in ("UIFileSharingEnabled", "LSSupportsOpeningDocumentsInPlace") if not data.get(key)]
+    for key in changed:
+        data[key] = True
+    if not changed:
+        print("  ⑱ Info.plist：已存在，跳过")
+        return text
+    print(f"  ⑱ Info.plist：打开 {'、'.join(changed)}")
+    return plistlib.dumps(data, fmt=plistlib.FMT_XML, sort_keys=False).decode("utf-8")
+
+
+def fetch(relative, root, swift=True):
     # 不拼查询参数：带 ?v= 的地址在部分 CDN 节点会返回错误页，被当成源码用。
     try:
         request = urllib.request.Request(UP + relative,
                                          headers={"Cache-Control": "no-cache", "Pragma": "no-cache"})
         with urllib.request.urlopen(request, timeout=30) as response:
             body = response.read().decode("utf-8", "replace")
-        if len(body) < 500 or "import" not in body or "<html" in body[:200].lower():
+        if len(body) < 500 or (swift and ("import" not in body or "<html" in body[:200].lower())):
             raise ValueError(f"内容不像 Swift 源码（{len(body)} 字符）")
         print(f"base {relative}：{len(body)} 字符（上游 main）")
         return body
@@ -385,6 +429,10 @@ def verify(profile, receiver, probe):
         sys.exit("FAIL 卡片标题回调没有接上，切换车型时标题不会刷新")
     if "titleLabelOut" not in receiver or "motorcycleCardTitleLabel?.text" not in receiver:
         sys.exit("FAIL 摩托车卡片标题/说明没有跟随车型刷新")
+    if "stagedIdentityReady" not in receiver:
+        sys.exit("FAIL 身份自动导入没有接上")
+    if "loadFromBundle())" not in receiver:
+        sys.exit("FAIL 身份导入失败没有回退到内置身份")
     if "eryaAutoStart" not in receiver or "EryaAutoStartProbe.verify" not in receiver:
         sys.exit("FAIL 自动启动没有接入 Erya 分支")
     if "enum EryaAutoStartProbe" not in probe or "EryaProtocol.start()" not in probe:
@@ -403,11 +451,13 @@ def main():
     profile = gen_profile()
     receiver = patch_receiver(fetch("App/ReceiverViewController.swift", root))
     probe = patch_probe(fetch("App/PxcAutoStartProbe.swift", root))
+    plist = patch_plist(fetch("App/Info.plist", root, swift=False))
     verify(profile, receiver, probe)
     (root / "App/MotorcycleProfile.swift").write_text(profile, encoding="utf-8")
     (root / "App/ReceiverViewController.swift").write_text(receiver, encoding="utf-8")
     (root / "App/PxcAutoStartProbe.swift").write_text(probe, encoding="utf-8")
-    print(f"完成：{len(BRANDS)} 个品牌 / {len(CASES)} 个车型，九号·台铃·极核已移除，张雪置顶，自动启动含张雪")
+    (root / "App/Info.plist").write_text(plist, encoding="utf-8")
+    print(f"完成：{len(BRANDS)} 个品牌 / {len(CASES)} 个车型，九号·台铃·极核已移除，张雪置顶，自动启动含张雪，身份可内置")
     return 0
 
 
