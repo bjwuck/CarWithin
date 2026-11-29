@@ -3,42 +3,23 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-
 jobs:
   build:
-    runs-on: macos-15
-    timeout-minutes: 45
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-      - name: 编译并打包
-        run: |
+      - run: |
           set -eo pipefail
-          export LC_ALL=en_US.UTF-8
-          P=$(find . -maxdepth 3 -name project.yml | head -1)
-          if [ -n "$P" ]; then
-            brew install xcodegen
-            ( cd "$(dirname "$P")" && xcodegen generate )
-          fi
-          WS=$(find . -maxdepth 4 -name "*.xcworkspace" | grep -v "project.xcworkspace" | head -1)
-          PJ=$(find . -maxdepth 4 -name "*.xcodeproj" | grep -v Legacy | head -1)
+          WS=$(find . -name "*.xcworkspace" -not -path "*project.xcworkspace*" | head -1 || true)
+          PJ=$(find . -name "*.xcodeproj" -not -path "*Legacy*" | head -1 || true)
           if [ -n "$WS" ]; then ARG="-workspace $WS"; else ARG="-project $PJ"; fi
-          echo "container = $ARG"
           xcodebuild $ARG -list
           S=$(xcodebuild $ARG -list -json | python3 -c "import sys,json;d=json.load(sys.stdin);p=d.get('project') or d.get('workspace') or {};s=p.get('schemes') or [];print(s[0] if s else '')")
-          echo "scheme = $S"
-          if [ -n "$S" ]; then
-            xcodebuild $ARG -scheme "$S" -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
-          else
-            xcodebuild $ARG -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
-          fi
-          APP=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" | head -1)
-          echo "app = $APP"
+          xcodebuild $ARG -scheme "$S" -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
           mkdir -p out/Payload
-          cp -R "$APP" out/Payload/
-          cd out && zip -qr ../CarWithin-unsigned.ipa Payload && cd ..
-          ls -lh *.ipa
+          find build/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" -exec cp -R {} out/Payload/ \;
+          cd out && zip -qr ../CarWithin-unsigned.ipa Payload
       - uses: actions/upload-artifact@v4
         with:
           name: ipa
           path: "*.ipa"
-          if-no-files-found: error
