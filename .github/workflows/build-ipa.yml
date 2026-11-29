@@ -10,7 +10,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Patch ZXMOTO profiles
-        run: python3 .github/zhangxue_patch_v3.py
+        run: python3 .github/zhangxue_patch_v4.py
 
       - name: Build unsigned app
         run: |
