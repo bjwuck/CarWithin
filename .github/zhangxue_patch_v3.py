@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-CarWithin 车型库 + 张雪自动启动 补丁（CI 用，v3.6）。
+CarWithin 车型库 + 张雪自动启动 补丁（CI 用，v3.7）。
 
 每次构建都先从上游 main 取干净的 .swift 再打补丁，仓库里被改脏的文件会被忽略。
 1. 「当前输出」只留摩托车：九号 / 台铃 / 极核 移出菜单。
@@ -25,7 +25,7 @@ BRANDS = [
     ("张雪", [("zhangxue500F", "张雪 500F"), ("zhangxue500RR", "张雪 500RR"), ("zhangxue820RR", "张雪 820RR")]),
     ("春风", [("cfmoto125AURA", "春风 125AURA"), ("cfmoto150SC", "春风 150SC"), ("cfmoto450CLC", "春风 450CLC"), ("cfmoto450SR", "春风 450SR"), ("cfmoto450SRS", "春风 450SRS"), ("cfmoto800MT", "春风 800MT"), ("cfmoto1000MTX", "春风 1000MT-X"), ("cfmoto1250TRG", "春风 1250TR-G")]),
     ("钱江", [("qjHong150RS", "钱江 鸿150RS"), ("qjHong250", "钱江 鸿250"), ("qjSai421", "钱江 赛421"), ("qjSai421S", "钱江 赛421S"), ("qjShan600", "钱江 闪600"), ("qjSai600", "钱江 赛600"), ("qjSai600RS", "钱江 赛600RS"), ("qjSai800", "钱江 赛800")]),
-    ("无极", [("vogeCU250", "无极 CU250"), ("voge525R", "无极 525R"), ("voge525DSX", "无极 525DSX"), ("vogeCU625", "无极 625X")]),
+    ("无极", [("vogeCU250", "无极 CU250"), ("voge525R", "无极 525R"), ("voge525DSX", "无极 525DSX"), ("vogeCU625", "无极 CU625")]),
     ("奔达", [("bdJinjila450", "奔达 金吉拉450"), ("bdHuishi450", "奔达 灰石450"), ("bdHeiqi600", "奔达 黑旗600")]),
     ("豪爵", [("haojueADX125Plus", "豪爵 ADX125 Plus"), ("haojueUFR150A", "豪爵 UFR150A"), ("haojueTR300", "豪爵 TR300")]),
     ("贝纳利", [("benelliTornado550", "贝纳利 Tornado550"), ("benelliTRK552X", "贝纳利 TRK552X"), ("benelliTRK702", "贝纳利 TRK702"), ("benelliTRK702X", "贝纳利 TRK702X"), ("benelliTRK902X", "贝纳利 TRK902X")]),
@@ -191,7 +191,7 @@ EDITS = [
         configureOutputCard(card)''',
      r'''    private var motorcycleCardTitleText: String {
         guard let profile = outputMode.motorcycleProfile else { return CWL("摩托车仪表连接") }
-        return CWL("{1} 连接", [profile.title])
+        return profile.title + CWL(" 连接")
     }
     private var motorcycleCardGuideText: String {
         guard let profile = outputMode.motorcycleProfile else {
@@ -199,7 +199,7 @@ EDITS = [
         }
         let full = profile.title
         let brand = full.components(separatedBy: " ").first ?? full
-        var text = CWL("关闭{1}官方 App，让 iPhone 加入 {2} 的仪表 Wi-Fi，再启动本机 CarPlay。", [brand, full])
+        var text = CWL("关闭") + brand + CWL("官方 App，让 iPhone 加入 ") + full + CWL(" 的仪表 Wi-Fi，再启动本机 CarPlay。")
         switch profile.transport {
         case .erya:
             text += CWL("画面经 TCP 11111 发到仪表，控制口 11113；仪表 IP 留空时自动取本机网段的 .1。")
