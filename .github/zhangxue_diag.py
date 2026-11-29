@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+CarWithin 诊断补丁（在 zhangxue_patch_v4.py 与 zhangxue_features.py 之后运行）。
+
+内容：
+1. 「自检张雪仪表连通性」按钮：逐条测试 11111 / 11113 / 10930，并打印 Erya 握手应答尺寸。
+2. 点击启动时必留一行日志（模式 + 当前输出），不再静默跳过。
+3. 仪表自动启动改为默认开启。
+4. Erya 握手失败提示补上「先关闭张雪 App」。
+
+用法（仓库根目录）：
+    python3 .github/zhangxue_diag.py .
+"""
+import pathlib
+import sys
+
+ROOT = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else ".")
+APP = ROOT / "App"
+
+
+def fail(message):
+    print("失败：" + message)
+    raise SystemExit(1)
+
+
+def replace(path, old, new, label):
+    p = pathlib.Path(path)
+    text = p.read_text(encoding="utf-8")
+    if old not in text:
+        if new in text:
+            print("  %s：已存在，跳过" % label)
+            return
+        fail("锚点缺失 -> " + label)
+    p.write_text(text.replace(old, new), encoding="utf-8")
+    print("  %s：已写入" % label)
+
+
+print("诊断补丁开始")
+
+receiver = APP / "ReceiverViewController.swift"
+
+SELF_CHECK = r'''
+    private func runInstrumentSelfCheck() {
+        guard let local = ReceiverConfiguration.wifiIPv4Address() else {
+            log("自检：没有拿到 Wi-Fi 地址，请确认 iPhone 已连上仪表热点")
+            return
+        }
+        let typed = motorcycleAddressField.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let target = typed.isEmpty ? (PxcConnection.gateway(for: local) ?? "") : typed
+        log("自检：本机 \(local)，目标 \(target.isEmpty ? "未能推断" : target)")
+        guard !target.isEmpty else { return }
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            for port in [UInt16(11111), 11113, 10930] {
+                var line = "自检：端口 \(port) "
+                do {
+                    let socket = try TailingSocket.create()
+                    defer { socket.close() }
+                    try socket.connect(localIP: local, remoteIP: target, port: port, timeout: 0.8)
+                    line += "TCP 已连通"
+                    if port == 11111 {
+                        try socket.write(EryaProtocol.start())
+                        let reply = try EryaProtocol.read { count in
+                            guard count <= 64 else { throw TailingError.protocolFailure("Erya 自检应答过长") }
+                            return try socket.readExactly(count, timeout: 1.0)
+                        }
+                        if case .parameters(let p) = reply {
+                            line += "，Erya 应答 \(p.width)×\(p.height) encoding=\(p.encoding)"
+                        } else {
+                            line += "，Erya 应答不是 OK 参数"
+                        }
+                    }
+                } catch {
+                    line += "失败：\(String(describing: error))"
+                }
+                self?.log(line)
+            }
+            self?.log("自检结束：11111 连不上就先在后台彻底关闭张雪 App，再点一次自检。")
+        }
+    }
+'''
+replace(receiver,
+        "    private func instrumentAutoStartEndpoint() -> (local: String, target: String, key: String)? {",
+        SELF_CHECK.strip("\n") + "\n\n    private func instrumentAutoStartEndpoint() -> (local: String, target: String, key: String)? {",
+        "自检方法")
+
+replace(receiver,
+        '            .control(CWL("检测到春风 / 张雪仪表自动启动"), icon: ("bolt.car.fill", .systemOrange), instrumentAutoStartSwitch)\n        ])',
+        '            .control(CWL("检测到春风 / 张雪仪表自动启动"), icon: ("bolt.car.fill", .systemOrange), instrumentAutoStartSwitch),\n'
+        '            .action(CWL("自检张雪仪表连通性"), icon: ("stethoscope", .systemTeal), detail: { CWL("逐条测试 11111 / 11113 / 10930") }) { [unowned self] in\n'
+        '                self.runInstrumentSelfCheck()\n'
+        '            }\n'
+        '        ])',
+        "自检按钮")
+
+replace(receiver,
+        "    @objc private func toggleReceiver() {\n",
+        "    @objc private func toggleReceiver() {\n"
+        '        log("点击启动：模式 \\(modeControl.selectedSegmentIndex)，当前输出 \\(headUnitOutput.selectedTitle)")\n',
+        "启动留痕")
+
+replace(receiver,
+        'instrumentAutoStartSwitch.isOn = UserDefaults.standard.bool(forKey: "experimentalInstrumentAutoStart")',
+        'instrumentAutoStartSwitch.isOn = UserDefaults.standard.object(forKey: "experimentalInstrumentAutoStart") as? Bool ?? true',
+        "自动启动默认开启")
+
+replace(receiver,
+        'footer: CWL("默认关闭。支持春风 5/6.2 寸',
+        'footer: CWL("默认开启。支持春风 5/6.2 寸',
+        "自动启动说明改为默认开启")
+
+replace(APP / "EryaConnection.swift",
+        'throw TailingError.timeout("Erya 未返回 OK 参数，请核对仪表互联页面、IP 和端口")',
+        'throw TailingError.timeout("Erya 未返回 OK 参数：请先在后台彻底关闭张雪 App，再核对仪表互联页面、IP 和端口")',
+        "Erya 超时提示")
+
+# 自检
+source = receiver.read_text(encoding="utf-8")
+balance = source.count("{") - source.count("}")
+print("braces %d" % balance)
+for key in ("runInstrumentSelfCheck", "自检张雪仪表连通性", "点击启动：模式"):
+    if key not in source:
+        fail("自检缺失 -> " + key)
+if balance != 0:
+    fail("花括号不平衡：%d" % balance)
+print("完成：自检按钮 / 启动留痕 / 自动启动默认开启 已写入")
