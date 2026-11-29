@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: macos-latest
@@ -52,6 +54,13 @@ jobs:
           set -eo pipefail
           cd out && zip -qr ../CarWithin-unsigned.ipa Payload && cd ..
           ls -l *.ipa
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create build-${{ github.run_number }} CarWithin-unsigned.ipa \
+            --title "build ${{ github.run_number }}" --notes "unsigned ipa"
 
       - name: 记录错误
         if: failure()
