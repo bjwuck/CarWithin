@@ -8,9 +8,11 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
+
       - name: Patch ZXMOTO profiles
         run: python3 .github/zhangxue_patch_v3.py
-      - name: Build unsigned ipa
+
+      - name: Build unsigned app
         run: |
           set -eo pipefail
           WS=$(find . -name "*.xcworkspace" -not -path "*project.xcworkspace*" | head -1 || true)
@@ -22,7 +24,34 @@ jobs:
           xcodebuild $ARG -scheme "$S" -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build 2>&1 | tee build.log
           mkdir -p out/Payload
           find build/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" -exec cp -R {} out/Payload/ \;
-          cd out && zip -qr ../CarWithin-unsigned.ipa Payload
+
+      - name: 内嵌 MFi 身份
+        env:
+          CERT_P7B: ${{ secrets.MFI_CERT_P7B }}
+          LEAF_CER: ${{ secrets.MFI_LEAF_CER }}
+          PRIVATE_X963: ${{ secrets.MFI_PRIVATE_X963 }}
+        run: |
+          APP=$(find out/Payload -maxdepth 1 -name "*.app" -type d | head -1 || true)
+          if [ -z "$APP" ]; then echo "错误：out/Payload 里没有 .app"; exit 1; fi
+          if [ -z "$CERT_P7B" ] || [ -z "$LEAF_CER" ] || [ -z "$PRIVATE_X963" ]; then
+            echo "提示：三个 MFi Secret 没配全，跳过内嵌，装出来的 App 启动键会是灰的。"
+            exit 0
+          fi
+          decode() {
+            printf '%s' "$1" | python3 -c "import sys,base64;d=sys.stdin.read();sys.stdout.buffer.write(base64.b64decode(''.join(d.split())))"
+          }
+          decode "$CERT_P7B" > "$APP/certificate.p7b"
+          decode "$LEAF_CER" > "$APP/leaf.cer"
+          decode "$PRIVATE_X963" > "$APP/private.x963"
+          ls -l "$APP/certificate.p7b" "$APP/leaf.cer" "$APP/private.x963"
+          echo "已内嵌 MFi 身份。"
+
+      - name: 打包 ipa
+        run: |
+          set -eo pipefail
+          cd out && zip -qr ../CarWithin-unsigned.ipa Payload && cd ..
+          ls -l *.ipa
+
       - name: 记录错误
         if: failure()
         run: |
@@ -36,6 +65,7 @@ jobs:
             tail -30 build.log 2>/dev/null || echo "build.log 不存在，失败发生在 xcodebuild 之前"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
       - uses: actions/upload-artifact@v4
         with:
           name: ipa
