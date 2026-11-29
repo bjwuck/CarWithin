@@ -9,7 +9,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Patch ZXMOTO profiles
-        run: python3 .github/zhangxue_patch.py
+        run: python3 .github/zhangxue_patch_v2.py
       - run: |
           set -eo pipefail
           WS=$(find . -name "*.xcworkspace" -not -path "*project.xcworkspace*" | head -1 || true)
