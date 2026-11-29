@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-CarWithin 车型库 + 张雪自动启动 补丁（CI 用，v3.7）。
+CarWithin 车型库 + 张雪自动启动 补丁（CI 用，v3.8）。
 
 每次构建都先从上游 main 取干净的 .swift 再打补丁，仓库里被改脏的文件会被忽略。
 1. 「当前输出」只留摩托车：九号 / 台铃 / 极核 移出菜单。
@@ -186,7 +186,8 @@ EDITS = [
     private weak var motorcycleCardTitleLabel: UILabel?
     private weak var motorcycleCardHelpLabel: UILabel?'''),
     ("⑬ 卡片文案与回调",
-     r'''    private func configureConnectionCard(_ card: UIStackView, title: String, symbol: String, color: UIColor,
+     r'''    @discardableResult
+    private func configureConnectionCard(_ card: UIStackView, title: String, symbol: String, color: UIColor,
                                          instructions: String, status: UILabel) -> UILabel {
         configureOutputCard(card)''',
      r'''    private var motorcycleCardTitleText: String {
@@ -215,6 +216,7 @@ EDITS = [
         return text
     }
 
+    @discardableResult
     private func configureConnectionCard(_ card: UIStackView, title: String, symbol: String, color: UIColor,
                                          instructions: String, status: UILabel,
                                          titleLabelOut: ((UILabel) -> Void)? = nil) -> UILabel {
@@ -377,6 +379,8 @@ def verify(profile, receiver, probe):
         sys.exit("FAIL menuOrder 逗号不规范")
     if 'CWL("张雪")' not in receiver or receiver.index('CWL("张雪")') > receiver.index('CWL("春风")'):
         sys.exit("FAIL 张雪没排在春风之前")
+    if re.search(r"(?m)^    @(discardableResult|objc|MainActor|IBAction)\s*\n\s*private var", receiver):
+        sys.exit("FAIL 函数前的 @属性 被落在属性声明上，会编译失败")
     if "titleLabelOut?(titleLabel)" not in receiver:
         sys.exit("FAIL 卡片标题回调没有接上，切换车型时标题不会刷新")
     if "titleLabelOut" not in receiver or "motorcycleCardTitleLabel?.text" not in receiver:
