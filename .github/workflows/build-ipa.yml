@@ -11,7 +11,8 @@ jobs:
 
       - name: Patch ZXMOTO profiles
         run: python3 .github/zhangxue_patch_v4.py/zhangxue_patch_v4.py
-
+      - name: Features: auto back + ride log
+        run: python3 .github/zhangxue_features.py
       - name: Build unsigned app
         run: |
           set -eo pipefail
