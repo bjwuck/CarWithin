@@ -8,6 +8,8 @@ CarWithin 诊断补丁（在 zhangxue_patch_v4.py 与 zhangxue_features.py 之�
 2. 点击启动时必留一行日志（模式 + 当前输出），不再静默跳过。
 3. 仪表自动启动改为默认开启。
 4. Erya 握手失败提示补上「先关闭张雪 App」。
+5. 放宽 Erya encoding 校验（张雪仪表返回 2000，不再直接断开）。
+6. 全屏退出按钮始终显示。
 
 用法（仓库根目录）：
     python3 .github/zhangxue_diag.py .
@@ -40,6 +42,7 @@ print("诊断补丁开始")
 
 receiver = APP / "ReceiverViewController.swift"
 
+# 1. 一键自检 + 启动留痕 + 自动启动默认开启
 SELF_CHECK = r'''
     private func runInstrumentSelfCheck() {
         guard let local = ReceiverConfiguration.wifiIPv4Address() else {
@@ -113,6 +116,21 @@ replace(APP / "EryaConnection.swift",
         'throw TailingError.timeout("Erya 未返回 OK 参数，请核对仪表互联页面、IP 和端口")',
         'throw TailingError.timeout("Erya 未返回 OK 参数：请先在后台彻底关闭张雪 App，再核对仪表互联页面、IP 和端口")',
         "Erya 超时提示")
+
+# 2. 放宽 Erya encoding 校验 + 全屏退出按钮
+replace(APP / "EryaConnection.swift",
+        r'''                    if p.encoding != 420 { failure = TailingError.protocolFailure("Erya 当前实验仅支持 JPEG 420，仪表返回 \(p.encoding)") }
+                    else if let old = parameters, old != p { failure = TailingError.protocolFailure("Erya 参数改变，请重新连接") }
+                    else { parameters = p }''',
+        r'''                    log("Erya OK 参数 \(p.width)×\(p.height) encoding=\(p.encoding)")
+                    if let old = parameters, old != p { failure = TailingError.protocolFailure("Erya 参数改变，请重新连接") }
+                    else { parameters = p }''',
+        "Erya 放宽 encoding 校验")
+
+replace(receiver,
+        "        if !sessionHasVehicleButton { addFullscreenExitButton(to: container) }",
+        "        addFullscreenExitButton(to: container)",
+        "全屏退出按钮始终显示")
 
 # 自检
 source = receiver.read_text(encoding="utf-8")
