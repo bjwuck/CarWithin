@@ -297,6 +297,100 @@ replace(receiver,
                 SettingsSection("电池", [""",
         "设置页电池上方加入上车与骑行")
 
+# 6. 仪表握手后必须立刻有画面：占位保活 + 断线自动重连
+replace(APP / 'MotorcycleOutput.swift',
+        '        private var status = ""',
+        """        private var status = ""
+        private var lastSent = -Double.infinity
+        private static func blankBuffer(width: Int, height: Int) -> CVPixelBuffer? {
+            var buffer: CVPixelBuffer?
+            let attrs = [kCVPixelBufferIOSurfacePropertiesKey: [:]] as CFDictionary
+            guard CVPixelBufferCreate(kCFAllocatorDefault, width, height, kCVPixelFormatType_32BGRA, attrs, &buffer) == kCVReturnSuccess,
+                  let buffer else { return nil }
+            CVPixelBufferLockBaseAddress(buffer, [])
+            if let base = CVPixelBufferGetBaseAddress(buffer) { memset(base, 0, CVPixelBufferGetDataSize(buffer)) }
+            CVPixelBufferUnlockBaseAddress(buffer, [])
+            return buffer
+        }""",
+        "Erya 占位黑帧工具")
+
+replace(APP / 'MotorcycleOutput.swift',
+        '        private let erya: EryaConnection?',
+        '        private var erya: EryaConnection?',
+        "Erya 会话允许重建（重连前提）")
+
+replace(APP / 'MotorcycleOutput.swift',
+        """            DispatchQueue.global(qos: .userInitiated).async { [self] in
+                do {
+                    let size: (Int, Int)""",
+        """            DispatchQueue.global(qos: .userInitiated).async { [self] in
+                var attempt = 0
+                while active {
+                attempt += 1
+                do {
+                    let size: (Int, Int)""",
+        "输出循环支持重连")
+
+replace(APP / 'MotorcycleOutput.swift',
+        """                    report("仪表已连接，等待 CarPlay 画面…")
+                    var first = true""",
+        """                    report("仪表已连接，等待 CarPlay 画面…")
+                    if erya != nil, let blank = MotorcycleOutput.blankBuffer(width: encodeWidth, height: encodeHeight),
+                       let warm = encode(blank, at: ProcessInfo.processInfo.systemUptime, forceKeyframe: true) {
+                        try erya?.sendH264(warm.data)
+                        lastSent = ProcessInfo.processInfo.systemUptime
+                        onLog("张雪仪表已就绪，先送一帧占位关键帧")
+                    }
+                    var first = true""",
+        "握手后立即送占位关键帧")
+
+replace(APP / 'MotorcycleOutput.swift',
+        '                        if !ready { Thread.sleep(forTimeInterval: 0.05); continue }',
+        """                        if !ready {
+                            if erya != nil, ProcessInfo.processInfo.systemUptime - lastSent > 0.5,
+                               let blank = MotorcycleOutput.blankBuffer(width: encodeWidth, height: encodeHeight),
+                               let warm = encode(blank, at: ProcessInfo.processInfo.systemUptime, forceKeyframe: true) {
+                                try erya?.sendH264(warm.data)
+                                lastSent = ProcessInfo.processInfo.systemUptime
+                            }
+                            Thread.sleep(forTimeInterval: 0.05); continue
+                        }""",
+        "无画面时占位保活")
+
+replace(APP / 'MotorcycleOutput.swift',
+        'try thinker?.send(recovered.data); try erya?.sendH264(recovered.data)',
+        'try thinker?.send(recovered.data); try erya?.sendH264(recovered.data); lastSent = ProcessInfo.processInfo.systemUptime',
+        "关键帧发送后记时间")
+
+replace(APP / 'MotorcycleOutput.swift',
+        'try thinker?.send(result.data); try erya?.sendH264(result.data)',
+        'try thinker?.send(result.data); try erya?.sendH264(result.data); lastSent = ProcessInfo.processInfo.systemUptime',
+        "正常帧发送后记时间")
+
+replace(APP / 'MotorcycleOutput.swift',
+        """                } catch {
+                    if active {
+                        onLog("\\(profile.title)输出失败：\\(error.localizedDescription)")
+                        report("\\(profile.title)连接失败：\\(error.localizedDescription)")
+                    }
+                }""",
+        """                } catch {
+                    if active, erya != nil, attempt <= 8 {
+                        onLog("\\(profile.title)连接中断：\\(error.localizedDescription)，1.5 秒后自动重连仪表")
+                        report("\\(profile.title)重新连接仪表…")
+                        erya?.close(); erya = EryaConnection(log: onLog)
+                        Thread.sleep(forTimeInterval: 1.5)
+                        continue
+                    }
+                    if active {
+                        onLog("\\(profile.title)输出失败：\\(error.localizedDescription)")
+                        report("\\(profile.title)连接失败：\\(error.localizedDescription)")
+                    }
+                }
+                break
+                }""",
+        "断线自动重连仪表")
+
 # 自检
 source = receiver.read_text(encoding="utf-8")
 balance = source.count("{") - source.count("}")
