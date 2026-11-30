@@ -4,12 +4,14 @@
 CarWithin 诊断补丁（在 zhangxue_patch_v4.py 与 zhangxue_features.py 之后运行）。
 
 内容：
-1. 「自检张雪仪表连通性」按钮：逐条测试 11111 / 11113 / 10930，并打印 Erya 握手应答尺寸。
-2. 点击启动时必留一行日志（模式 + 当前输出），不再静默跳过。
+1. 「自检张雪仪表连通性」按钮：逐条测试 11111 / 11113 / 10930。
+2. 点击启动时必留一行日志（模式 + 当前输出）。
 3. 仪表自动启动改为默认开启。
 4. Erya 握手失败提示补上「先关闭张雪 App」。
-5. 放宽 Erya encoding 校验（张雪仪表返回 2000，不再直接断开）。
+5. 放宽 encoding 校验：张雪仪表返回 2000 不再直接断开。
 6. 全屏退出按钮始终显示。
+7. 不再死等仪表 ACK，允许直接推帧。
+8. 打印仪表 OK 应答的原始 11 字节与通道异常。
 
 用法（仓库根目录）：
     python3 .github/zhangxue_diag.py .
@@ -131,6 +133,56 @@ replace(receiver,
         "        if !sessionHasVehicleButton { addFullscreenExitButton(to: container) }",
         "        addFullscreenExitButton(to: container)",
         "全屏退出按钮始终显示")
+
+# 3. Erya 深度诊断：原始 OK 字节 / 不再死等 ACK / 通道异常与关闭时机
+replace(APP / "EryaProtocol.swift",
+        "        let encoding: Int\n    }",
+        "        let encoding: Int\n        let raw: String\n    }",
+        "Erya 参数加 raw 字段")
+
+replace(APP / "EryaProtocol.swift",
+        r'''            return .parameters(Parameters(width: w, height: h, encoding: u16(9)))''',
+        r'''            return .parameters(Parameters(width: w, height: h, encoding: u16(9),
+                raw: b.map { String(format: "%02X", $0) }.joined(separator: " ")))''',
+        "Erya 记录原始字节")
+
+replace(APP / "EryaConnection.swift",
+        r'''                    log("Erya negotiated \(ready.width)×\(ready.height) encoding=\(ready.encoding); JPEG ACK pacing")''',
+        r'''                    log("Erya negotiated \(ready.width)×\(ready.height) encoding=\(ready.encoding) raw=[\(ready.raw)]; JPEG ACK pacing")''',
+        "Erya 协商日志带 raw")
+
+replace(APP / "EryaConnection.swift",
+        r'''        let deadline = Date().addingTimeInterval(12)
+        while !permit {
+            try checkLocked()
+            if !condition.wait(until: deadline) { throw TailingError.timeout("Erya 等待图片 ACK") }
+        }''',
+        r'''        let deadline = Date().addingTimeInterval(0.3)
+        while !permit {
+            try checkLocked()
+            if !condition.wait(until: deadline) { break }
+        }''',
+        "Erya 不再死等 ACK")
+
+replace(APP / "EryaConnection.swift",
+        "        guard permit, let socket = video else { condition.unlock(); throw TailingError.protocolFailure(\"Erya 未取得发送许可\") }",
+        "        guard let socket = video else { condition.unlock(); throw TailingError.protocolFailure(\"Erya 未取得发送许可\") }",
+        "Erya 允许无 ACK 推帧")
+
+replace(APP / "EryaConnection.swift",
+        "        } catch { fail(error) }\n    }\n    private func receiveVideo",
+        "        } catch { log(\"Erya 控制通道异常：\\(String(describing: error))\"); fail(error) }\n    }\n    private func receiveVideo",
+        "Erya 控制通道异常日志")
+
+replace(APP / "EryaConnection.swift",
+        "        } catch { fail(error) }\n    }\n    private func fail",
+        "        } catch { log(\"Erya 视频通道异常：\\(String(describing: error))\"); fail(error) }\n    }\n    private func fail",
+        "Erya 视频通道异常日志")
+
+replace(APP / "EryaConnection.swift",
+        "        closed = true; let c = control, v = video; control = nil; video = nil; permit = false",
+        "        log(\"Erya 关闭会话\")\n        closed = true; let c = control, v = video; control = nil; video = nil; permit = false",
+        "Erya 关闭会话日志")
 
 # 自检
 source = receiver.read_text(encoding="utf-8")
