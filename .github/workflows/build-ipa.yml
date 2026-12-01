@@ -14,7 +14,7 @@ jobs:
       - name: 同步上游代码
         run: |
           set -e
-          curl -fsSL -o /tmp/up.tgz https://codeload.github.com/xmz28/CarWithin/tar.gz/refs/heads/main
+          curl -fsSL -o /tmp/up.tgz https://codeload.github.com/xmz28/CarWithin/tar.gz/bb3d1e9f1e3c3c05c1404df370ffb78dd658346e
           rm -rf /tmp/up && mkdir -p /tmp/up
           tar xzf /tmp/up.tgz -C /tmp/up --strip-components=1
           for d in App Sources; do
@@ -43,41 +43,53 @@ jobs:
           mo = pathlib.Path('App/MotorcycleOutput.swift')
           t = mo.read_text(encoding='utf-8')
 
-          need = []
-          if 'private var lastSent' not in t:
-              need.append('lastSent')
-          if 'func blankBuffer' not in t:
-              need.append('blankBuffer')
-          if need:
-              block = []
-              if 'lastSent' in need:
-                  block.append('    private var lastSent = -Double.infinity')
-              if 'blankBuffer' in need:
-                  block += [
-                      '    private static func blankBuffer(width: Int, height: Int) -> CVPixelBuffer? {',
-                      '        var raw: CVPixelBuffer?',
-                      '        let status = CVPixelBufferCreate(kCFAllocatorDefault, width, height, kCVPixelFormatType_32BGRA, nil, &raw)',
-                      '        if status != kCVReturnSuccess { return nil }',
-                      '        if raw == nil { return nil }',
-                      '        let made = raw!',
-                      '        CVPixelBufferLockBaseAddress(made, [])',
-                      '        let bytes = CVPixelBufferGetDataSize(made)',
-                      '        let base = CVPixelBufferGetBaseAddress(made)',
-                      '        if base != nil {',
-                      '            memset(base!, 0, bytes)',
-                      '        }',
-                      '        CVPixelBufferUnlockBaseAddress(made, [])',
-                      '        return made',
-                      '    }',
-                  ]
-              lines = t.splitlines()
-              idx = next((i for i, l in enumerate(lines) if 'class MotorcycleOutput' in l), None)
-              if idx is None:
-                  raise SystemExit('FATAL: 找不到 class MotorcycleOutput')
-              lines[idx + 1:idx + 1] = block
-              t = '\n'.join(lines) + '\n'
-              mo.write_text(t, encoding='utf-8')
-              fixed.append('类内补齐 ' + '/'.join(need))
+          lines = t.splitlines()
+          def strip_blank(src):
+              out = []
+              i = 0
+              killed = 0
+              while i < len(src):
+                  if 'func blankBuffer' in src[i]:
+                      depth = 0
+                      j = i
+                      while j < len(src):
+                          depth += src[j].count('{') - src[j].count('}')
+                          if j > i and depth <= 0:
+                              break
+                          if j == i and depth <= 0 and '{' in src[j]:
+                              break
+                          j += 1
+                      i = j + 1
+                      killed += 1
+                      continue
+                  out.append(src[i])
+                  i += 1
+              return out, killed
+          lines, killed = strip_blank(lines)
+          block = [
+              '    private static func blankBuffer(width: Int, height: Int) -> CVPixelBuffer? {',
+              '        var raw: CVPixelBuffer?',
+              '        let status = CVPixelBufferCreate(kCFAllocatorDefault, width, height, kCVPixelFormatType_32BGRA, nil, &raw)',
+              '        if status != kCVReturnSuccess { return nil }',
+              '        if raw == nil { return nil }',
+              '        let made = raw!',
+              '        CVPixelBufferLockBaseAddress(made, [])',
+              '        let bytes = CVPixelBufferGetDataSize(made)',
+              '        let base = CVPixelBufferGetBaseAddress(made)',
+              '        if base != nil {',
+              '            memset(base!, 0, bytes)',
+              '        }',
+              '        CVPixelBufferUnlockBaseAddress(made, [])',
+              '        return made',
+              '    }',
+          ]
+          idx = next((i for i, l in enumerate(lines) if 'class MotorcycleOutput' in l), None)
+          if idx is None:
+              raise SystemExit('FATAL: 找不到 class MotorcycleOutput')
+          lines[idx + 1:idx + 1] = block
+          t = '\n'.join(lines) + '\n'
+          mo.write_text(t, encoding='utf-8')
+          fixed.append('blankBuffer 归位（清理 %d 处）' % killed)
 
           old1 = '''                    if erya != nil, let blank = MotorcycleOutput.blankBuffer(width: encodeWidth, height: encodeHeight),
                                  let warm = encode(blank, at: ProcessInfo.processInfo.systemUptime, forceKeyframe: true) {
