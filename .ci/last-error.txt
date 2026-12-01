@@ -1,45 +1,44 @@
-run 59 failed
+run 60 failed
 --- error lines ---
-/Users/runner/work/CarWithin/CarWithin/App/MotorcycleOutput.swift:128:54: error: type 'MotorcycleOutput' has no member 'blankBuffer'
-/Users/runner/work/CarWithin/CarWithin/App/NativeReceiver.swift:176:63: error: type 'MotorcycleProfile' has no member 'ns150la'
+/Users/runner/work/CarWithin/CarWithin/App/MotorcycleOutput.swift:123:54: error: type 'MotorcycleOutput' has no member 'blankBuffer'
 --- tail ---
-
-SwiftCompile normal arm64 /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/Vendor/BigInt/Strideable.swift (in target 'TDSCarKit' from project 'TDSCarKit')
+SwiftCompile normal arm64 /Users/runner/work/CarWithin/CarWithin/App/TailingH264Decoder.swift (in target 'TDSCarKit' from project 'TDSCarKit')
     cd /Users/runner/work/CarWithin/CarWithin
     
 
-SwiftCompile normal arm64 /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/Vendor/BigInt/String\ Conversion.swift (in target 'TDSCarKit' from project 'TDSCarKit')
+SwiftCompile normal arm64 /Users/runner/work/CarWithin/CarWithin/App/TailingIdentity.swift (in target 'TDSCarKit' from project 'TDSCarKit')
     cd /Users/runner/work/CarWithin/CarWithin
     
 
-SwiftCompile normal arm64 /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/Vendor/BigInt/Subtraction.swift (in target 'TDSCarKit' from project 'TDSCarKit')
+SwiftCompile normal arm64 /Users/runner/work/CarWithin/CarWithin/App/TailingNS150LAIdentity.swift (in target 'TDSCarKit' from project 'TDSCarKit')
     cd /Users/runner/work/CarWithin/CarWithin
     
 
-SwiftCompile normal arm64 /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/Vendor/BigInt/Words\ and\ Bits.swift (in target 'TDSCarKit' from project 'TDSCarKit')
+SwiftCompile normal arm64 /Users/runner/work/CarWithin/CarWithin/App/TailingOutput.swift (in target 'TDSCarKit' from project 'TDSCarKit')
     cd /Users/runner/work/CarWithin/CarWithin
     
 
-SwiftCompile normal arm64 /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/VideoCodec.swift (in target 'TDSCarKit' from project 'TDSCarKit')
+SwiftCompile normal arm64 /Users/runner/work/CarWithin/CarWithin/App/TailingProtocol.swift (in target 'TDSCarKit' from project 'TDSCarKit')
     cd /Users/runner/work/CarWithin/CarWithin
     
 
-SwiftCompile normal arm64 /Users/runner/work/CarWithin/CarWithin/build/Build/Intermediates.noindex/TDSCarKit.build/Release-iphoneos/TDSCarKit.build/DerivedSources/GeneratedAssetSymbols.swift (in target 'TDSCarKit' from project 'TDSCarKit')
+SwiftCompile normal arm64 /Users/runner/work/CarWithin/CarWithin/App/TailingSocket.swift (in target 'TDSCarKit' from project 'TDSCarKit')
     cd /Users/runner/work/CarWithin/CarWithin
     
 
-SwiftDriverJobDiscovery normal arm64 Emitting module for TDSCarKit (in target 'TDSCarKit' from project 'TDSCarKit')
-
-SwiftDriver\ Compilation\ Requirements TDSCarKit normal arm64 com.apple.xcode.tools.swift.compiler (in target 'TDSCarKit' from project 'TDSCarKit')
+SwiftCompile normal arm64 /Users/runner/work/CarWithin/CarWithin/App/ThinkerRideBLE.swift (in target 'TDSCarKit' from project 'TDSCarKit')
     cd /Users/runner/work/CarWithin/CarWithin
-    builtin-Swift-Compilation-Requirements -- /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name TDSCarKit -O @/Users/runner/work/CarWithin/CarWithin/build/Build/Intermediates.noindex/TDSCarKit.build/Release-iphoneos/TDSCarKit.build/Objects-normal/arm64/TDSCarKit.SwiftFileList -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk -target arm64-apple-ios16.0 -g -module-cache-path /Users/runner/work/CarWithin/CarWithin/build/ModuleCache.noindex -Xfrontend -serialize-debugging-options -swift-version 5 -I /Users/runner/work/CarWithin/CarWithin/build/Build/Products/Release-iphoneos -F /Users/runner/work/CarWithin/CarWithin/build/Build/Products/Release-iphoneos -c -j5 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/runner/work/CarWithin/CarWithin/build/SDKStatCaches.noindex/iphoneos26.5-23F81a-688ef53f1462e2c8f657fdc38a81448fee66e23052a0157c865c76b268046726.sdkstatcache -output-file-map /Users/runner/work/CarWithin/CarWithin/build/Build/Intermediates.noindex/TDSCarKit.build/Release-iphoneos/TDSCarKit.build/Objects-normal/arm64/TDSCarKit-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/runner/work/CarWithin/CarWithin/build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/runner/work/CarWithin/CarWithin/build/ModuleCache.noindex -sdk-module-cache-path /Users/runner/work/CarWithin/CarWithin/build/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/runner/work/CarWithin/CarWithin/build/Build/Intermediates.noindex/TDSCarKit.build/Release-iphoneos/TDSCarKit.build/Objects-normal/arm64/TDSCarKit.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/runner/work/CarWithin/CarWithin/build/ModuleCache.noindex/Session.modulevalidation -Xcc -I/Users/runner/work/CarWithin/CarWithin/build/Build/Intermediates.noindex/TDSCarKit.build/Release-iphoneos/TDSCarKit.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /Users/runner/work/CarWithin/CarWithin/build/Build/Intermediates.noindex/TDSCarKit.build/Release-iphoneos/TDSCarKit.build/Objects-normal/arm64/TDSCarKit_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/CarWithin/CarWithin/build/Build/Intermediates.noindex/TDSCarKit.build/Release-iphoneos/TDSCarKit.build/TDSCarKit-generated-files.hmap -Xcc -I/Users/runner/work/CarWithin/CarWithin/build/Build/Intermediates.noindex/TDSCarKit.build/Release-iphoneos/TDSCarKit.build/TDSCarKit-own-target-headers.hmap -Xcc -I/Users/runner/work/CarWithin/CarWithin/build/Build/Intermediates.noindex/TDSCarKit.build/Release-iphoneos/TDSCarKit.build/TDSCarKit-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/CarWithin/CarWithin/build/Build/Intermediates.noindex/TDSCarKit.build/Release-iphoneos/TDSCarKit.build/TDSCarKit-project-headers.hmap -Xcc -I/Users/runner/work/CarWithin/CarWithin/build/Build/Products/Release-iphoneos/include -Xcc -I/Users/runner/work/CarWithin/CarWithin/Sources/CTDSCarKitCrypto/include -Xcc -I/Users/runner/work/CarWithin/CarWithin/build/Build/Intermediates.noindex/TDSCarKit.build/Release-iphoneos/TDSCarKit.build/DerivedSources-normal/arm64 -Xcc -I/Users/runner/work/CarWithin/CarWithin/build/Build/Intermediates.noindex/TDSCarKit.build/Release-iphoneos/TDSCarKit.build/DerivedSources/arm64 -Xcc -I/Users/runner/work/CarWithin/CarWithin/build/Build/Intermediates.noindex/TDSCarKit.build/Release-iphoneos/TDSCarKit.build/DerivedSources -emit-objc-header -emit-objc-header-path /Users/runner/work/CarWithin/CarWithin/build/Build/Intermediates.noindex/TDSCarKit.build/Release-iphoneos/TDSCarKit.build/Objects-normal/arm64/TDSCarKit-Swift.h -import-objc-header /Users/runner/work/CarWithin/CarWithin/App/TDSCarKit-Bridging-Header.h -working-directory /Users/runner/work/CarWithin/CarWithin -experimental-emit-module-separately -disable-cmo
+    
+
+SwiftCompile normal arm64 /Users/runner/work/CarWithin/CarWithin/App/ThinkerRideConnection.swift (in target 'TDSCarKit' from project 'TDSCarKit')
+    cd /Users/runner/work/CarWithin/CarWithin
+    
 
 ** BUILD FAILED **
 
 
 The following build commands failed:
-	SwiftCompile normal arm64 /Users/runner/work/CarWithin/CarWithin/App/MotorcycleOutput.swift (in target 'TDSCarKit' from project 'TDSCarKit')
-	SwiftCompile normal arm64 /Users/runner/work/CarWithin/CarWithin/App/NativeReceiver.swift (in target 'TDSCarKit' from project 'TDSCarKit')
 	SwiftCompile normal arm64 Compiling\ CarPlayInfo.swift,\ CarPlayMediaSession.swift,\ CarPlayPictureInPicture.swift,\ CarScreenStore.swift,\ CfmotoOutput.swift,\ DisplayViewArea.swift,\ EasyConnDiscovery.swift,\ EryaConnection.swift,\ EryaProtocol.swift,\ FragmentedMP4.swift,\ H264Surface.swift,\ HTTPSConfiguration.swift,\ InstrumentVideoCanvas.swift,\ LocalDiagnosticLog.swift,\ LocalTLSIdentity.swift,\ MediaSockets.swift,\ MotorcycleOutput.swift,\ MotorcycleProfile.swift,\ NativeReceiver.swift,\ NinebotH264Encoder.swift,\ NinebotKCPVideo.swift,\ NinebotOutput.swift,\ NinebotProtocol.swift,\ NinebotUDPSocket.swift /Users/runner/work/CarWithin/CarWithin/App/CarPlayInfo.swift /Users/runner/work/CarWithin/CarWithin/App/CarPlayMediaSession.swift /Users/runner/work/CarWithin/CarWithin/App/CarPlayPictureInPicture.swift /Users/runner/work/CarWithin/CarWithin/App/CarScreenStore.swift /Users/runner/work/CarWithin/CarWithin/App/CfmotoOutput.swift /Users/runner/work/CarWithin/CarWithin/App/DisplayViewArea.swift /Users/runner/work/CarWithin/CarWithin/App/EasyConnDiscovery.swift /Users/runner/work/CarWithin/CarWithin/App/EryaConnection.swift /Users/runner/work/CarWithin/CarWithin/App/EryaProtocol.swift /Users/runner/work/CarWithin/CarWithin/App/FragmentedMP4.swift /Users/runner/work/CarWithin/CarWithin/App/H264Surface.swift /Users/runner/work/CarWithin/CarWithin/App/HTTPSConfiguration.swift /Users/runner/work/CarWithin/CarWithin/App/InstrumentVideoCanvas.swift /Users/runner/work/CarWithin/CarWithin/App/LocalDiagnosticLog.swift /Users/runner/work/CarWithin/CarWithin/App/LocalTLSIdentity.swift /Users/runner/work/CarWithin/CarWithin/App/MediaSockets.swift /Users/runner/work/CarWithin/CarWithin/App/MotorcycleOutput.swift /Users/runner/work/CarWithin/CarWithin/App/MotorcycleProfile.swift /Users/runner/work/CarWithin/CarWithin/App/NativeReceiver.swift /Users/runner/work/CarWithin/CarWithin/App/NinebotH264Encoder.swift /Users/runner/work/CarWithin/CarWithin/App/NinebotKCPVideo.swift /Users/runner/work/CarWithin/CarWithin/App/NinebotOutput.swift /Users/runner/work/CarWithin/CarWithin/App/NinebotProtocol.swift /Users/runner/work/CarWithin/CarWithin/App/NinebotUDPSocket.swift (in target 'TDSCarKit' from project 'TDSCarKit')
+	SwiftCompile normal arm64 /Users/runner/work/CarWithin/CarWithin/App/MotorcycleOutput.swift (in target 'TDSCarKit' from project 'TDSCarKit')
 	Building project TDSCarKit with scheme TDSCarKit and configuration Release
-(4 failures)
+(3 failures)
