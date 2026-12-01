@@ -7,32 +7,31 @@ on:
 
 jobs:
   build:
-    runs-on: macos-14
-    timeout-minutes: 20
+    runs-on: macos-13
+    timeout-minutes: 25
     steps:
-      - name: Checkout source
+      - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Set up Xcode
-        uses: maxim-lobanov/setup-xcode@v1
-        with:
-          xcode-version: latest-stable
+      - name: Setup Xcode
+        run: |
+          xcode-select -s /Applications/Xcode.app/Contents/Developer
 
-      - name: Install dependencies
+      - name: Pod install
         run: |
           cd $GITHUB_WORKSPACE
-          pod install --repo-update
+          pod install --repo-update || pod install
 
-      - name: Archive project
+      - name: Xcode Archive
         run: |
           xcodebuild archive \
             -workspace CarWithin.xcworkspace \
             -scheme CarWithin \
-            -destination generic/platform=iOS \
             -archivePath CarWithin.xcarchive \
-            CODE_SIGN_IDENTITY="" \
+            -destination generic/platform=iOS \
             CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGNING_ALLOWED=NO
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGN_IDENTITY=""
 
       - name: Export IPA
         run: |
@@ -40,11 +39,11 @@ jobs:
             -archivePath CarWithin.xcarchive \
             -exportOptionsPlist exportOptions.plist \
             -exportPath ./output \
-            CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGNING_ALLOWED=NO
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGN_IDENTITY=""
 
-      - name: Upload IPA artifact
+      - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
           name: CarWithin-IPA
