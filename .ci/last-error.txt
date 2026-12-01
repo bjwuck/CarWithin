@@ -1,7 +1,12 @@
-run 56 failed
+run 57 failed
 --- error lines ---
 /Users/runner/work/CarWithin/CarWithin/App/ReceiverViewController.swift:248:33: error: cannot find type 'NinebotVehicleConnection' in scope
 --- tail ---
+    
+
+SwiftCompile normal arm64 /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/Vendor/BigInt/Square\ Root.swift (in target 'TDSCarKit' from project 'TDSCarKit')
+    cd /Users/runner/work/CarWithin/CarWithin
+    
 
 SwiftCompile normal arm64 /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/Vendor/BigInt/Strideable.swift (in target 'TDSCarKit' from project 'TDSCarKit')
     cd /Users/runner/work/CarWithin/CarWithin
@@ -27,18 +32,13 @@ SwiftCompile normal arm64 /Users/runner/work/CarWithin/CarWithin/build/Build/Int
     cd /Users/runner/work/CarWithin/CarWithin
     
 
-LinkAssetCatalog /Users/runner/work/CarWithin/CarWithin/App/Assets.xcassets (in target 'TDSCarKit' from project 'TDSCarKit')
-    cd /Users/runner/work/CarWithin/CarWithin
-    builtin-linkAssetCatalog --thinned /Users/runner/work/CarWithin/CarWithin/build/Build/Intermediates.noindex/TDSCarKit.build/Release-iphoneos/TDSCarKit.build/assetcatalog_output/thinned --thinned-dependencies /Users/runner/work/CarWithin/CarWithin/build/Build/Intermediates.noindex/TDSCarKit.build/Release-iphoneos/TDSCarKit.build/assetcatalog_dependencies_thinned --thinned-info-plist-content /Users/runner/work/CarWithin/CarWithin/build/Build/Intermediates.noindex/TDSCarKit.build/Release-iphoneos/TDSCarKit.build/assetcatalog_generated_info.plist_thinned --unthinned /Users/runner/work/CarWithin/CarWithin/build/Build/Intermediates.noindex/TDSCarKit.build/Release-iphoneos/TDSCarKit.build/assetcatalog_output/unthinned --unthinned-dependencies /Users/runner/work/CarWithin/CarWithin/build/Build/Intermediates.noindex/TDSCarKit.build/Release-iphoneos/TDSCarKit.build/assetcatalog_dependencies_unthinned --unthinned-info-plist-content /Users/runner/work/CarWithin/CarWithin/build/Build/Intermediates.noindex/TDSCarKit.build/Release-iphoneos/TDSCarKit.build/assetcatalog_generated_info.plist_unthinned --output /Users/runner/work/CarWithin/CarWithin/build/Build/Products/Release-iphoneos/TDSCarKit.app --plist-output /Users/runner/work/CarWithin/CarWithin/build/Build/Intermediates.noindex/TDSCarKit.build/Release-iphoneos/TDSCarKit.build/assetcatalog_generated_info.plist
-note: Emplaced /Users/runner/work/CarWithin/CarWithin/build/Build/Products/Release-iphoneos/TDSCarKit.app/AppIcon76x76@2x~ipad.png (in target 'TDSCarKit' from project 'TDSCarKit')
-note: Emplaced /Users/runner/work/CarWithin/CarWithin/build/Build/Products/Release-iphoneos/TDSCarKit.app/Assets.car (in target 'TDSCarKit' from project 'TDSCarKit')
-note: Emplaced /Users/runner/work/CarWithin/CarWithin/build/Build/Products/Release-iphoneos/TDSCarKit.app/AppIcon60x60@2x.png (in target 'TDSCarKit' from project 'TDSCarKit')
+SwiftCompile normal arm64 Compiling\ ThinkerRideProtocol.swift,\ VideoOutputServer.swift,\ WiFiPresetStore.swift,\ YunmoConnection.swift,\ YunmoProtocol.swift,\ Zeeho62Legacy.swift,\ Zeeho62MediaSize.swift,\ ZeehoOutput.swift,\ ANTBMSCardConfiguration.swift,\ ANTBMSProtocol.swift,\ ANTBMSRideRecords.swift,\ ANTBMSSessionStatistics.swift,\ AccessoryIdentity.swift,\ AccessoryMessages.swift,\ Advertisement.swift,\ AnnexB.swift,\ AudioStream.swift,\ BLEFrame.swift,\ BMSExperience.swift,\ BMSFamily.swift,\ BMSFieldCapabilities.swift,\ BMSJBDJK.swift /Users/runner/work/CarWithin/CarWithin/App/ThinkerRideProtocol.swift /Users/runner/work/CarWithin/CarWithin/App/VideoOutputServer.swift /Users/runner/work/CarWithin/CarWithin/App/WiFiPresetStore.swift /Users/runner/work/CarWithin/CarWithin/App/YunmoConnection.swift /Users/runner/work/CarWithin/CarWithin/App/YunmoProtocol.swift /Users/runner/work/CarWithin/CarWithin/App/Zeeho62Legacy.swift /Users/runner/work/CarWithin/CarWithin/App/Zeeho62MediaSize.swift /Users/runner/work/CarWithin/CarWithin/App/ZeehoOutput.swift /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/ANTBMSCardConfiguration.swift /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/ANTBMSProtocol.swift /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/ANTBMSRideRecords.swift /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/ANTBMSSessionStatistics.swift /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/AccessoryIdentity.swift /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/AccessoryMessages.swift /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/Advertisement.swift /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/AnnexB.swift /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/AudioStream.swift /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/BLEFrame.swift /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/BMSExperience.swift /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/BMSFamily.swift /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/BMSFieldCapabilities.swift /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/BMSJBDJK.swift (in target 'TDSCarKit' from project 'TDSCarKit')
 
 ** BUILD FAILED **
 
 
 The following build commands failed:
-	EmitSwiftModule normal arm64 (in target 'TDSCarKit' from project 'TDSCarKit')
 	SwiftEmitModule normal arm64 Emitting\ module\ for\ TDSCarKit (in target 'TDSCarKit' from project 'TDSCarKit')
+	EmitSwiftModule normal arm64 (in target 'TDSCarKit' from project 'TDSCarKit')
 	Building project TDSCarKit with scheme TDSCarKit and configuration Release
 (3 failures)
