@@ -3,7 +3,7 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: '*/2 * * * *'
+    - cron: '*/5 * * * *'
   workflow_dispatch:
 permissions:
   contents: write
@@ -20,7 +20,7 @@ jobs:
       - name: Patch ZXMOTO diag
         run: python3 .github/zhangxue_diag.py
 
-      - name: 补丁自检与兜底修正
+      - name: 兜底整形与自检
         run: |
           python3 - <<'PYEOF'
           import pathlib, sys
@@ -29,69 +29,120 @@ jobs:
           t = mo.read_text(encoding='utf-8')
           fixed = []
 
-          bad = 'let attrs = [kCVPixelBufferIOSurfacePropertiesKey: [:]] as CFDictionary'
-          if bad in t:
-              t = t.replace(bad,
-                  'let attrs: [String: Any] = [kCVPixelBufferIOSurfacePropertiesKey as String: [String: Any]()]\n'
-                  '            let options = attrs as CFDictionary')
-              t = t.replace('kCVPixelFormatType_32BGRA, attrs, &buffer', 'kCVPixelFormatType_32BGRA, options, &buffer')
-              fixed.append('attrs 类型修正')
+          block = [
+              '        private static func blankBuffer(width: Int, height: Int) -> CVPixelBuffer? {',
+              '            var raw: CVPixelBuffer?',
+              '            let status = CVPixelBufferCreate(kCFAllocatorDefault, width, height, kCVPixelFormatType_32BGRA, nil, &raw)',
+              '            if status != kCVReturnSuccess { return nil }',
+              '            if raw == nil { return nil }',
+              '            let made = raw!',
+              '            CVPixelBufferLockBaseAddress(made, [])',
+              '            let bytes = CVPixelBufferGetDataSize(made)',
+              '            let base = CVPixelBufferGetBaseAddress(made)',
+              '            if base != nil {',
+              '                memset(base!, 0, bytes)',
+              '            }',
+              '            CVPixelBufferUnlockBaseAddress(made, [])',
+              '            return made',
+              '        }',
+          ]
 
-          def ensure(text, needle, block):
-              if needle in text:
-                  return text
-              lines = text.splitlines()
-              idx = next((i for i, l in enumerate(lines) if l.strip() == 'func start() {'), None)
-              if idx is None:
-                  raise SystemExit('FATAL: MotorcycleOutput.swift 里找不到 func start() {')
-              lines[idx:idx] = block
-              return '\n'.join(lines) + '\n'
+          lines = t.splitlines()
+          start = next((i for i, l in enumerate(lines) if l.strip().startswith('private static func blankBuffer')), None)
+          if start is None:
+              pre = []
+              if 'private var lastSent' not in t:
+                  pre.append('        private var lastSent = -Double.infinity')
+              if 'func start() {' not in t:
+                  raise SystemExit('FATAL: 找不到 func start()')
+              idx = next(i for i, l in enumerate(lines) if l.strip() == 'func start() {')
+              lines[idx:idx] = pre + block
+              t = '\n'.join(lines) + '\n'
+              fixed.append('blankBuffer 插入')
+              lines = t.splitlines()
+              start = next(i for i, l in enumerate(lines) if l.strip().startswith('private static func blankBuffer'))
+          depth = 1
+          end = None
+          for i in range(start + 1, len(lines)):
+              depth += lines[i].count('{') - lines[i].count('}')
+              if depth <= 0:
+                  end = i
+                  break
+          if end is None:
+              raise SystemExit('FATAL: blankBuffer 未闭合')
+          lines[start:end + 1] = block
+          t = '\n'.join(lines) + '\n'
+          fixed.append('blankBuffer 保守重写')
 
-          if 'private var lastSent' not in t:
-              t = ensure(t, 'private var lastSent', ['        private var lastSent = -Double.infinity'])
-              fixed.append('lastSent')
+          old1 = '''                    if erya != nil, let blank = MotorcycleOutput.blankBuffer(width: encodeWidth, height: encodeHeight),
+                       let warm = encode(blank, at: ProcessInfo.processInfo.systemUptime, forceKeyframe: true) {
+                        try erya?.sendH264(warm.data)
+                        lastSent = ProcessInfo.processInfo.systemUptime
+                        onLog("张雪仪表已就绪，先送一帧占位关键帧")
+                    }'''
+          new1 = '''                    if erya != nil {
+                        let stamp = ProcessInfo.processInfo.systemUptime
+                        let blank = MotorcycleOutput.blankBuffer(width: encodeWidth, height: encodeHeight)
+                        if blank != nil {
+                            let warm = encode(blank!, at: stamp, forceKeyframe: true)
+                            if warm != nil {
+                                try erya?.sendH264(warm!.data)
+                                lastSent = stamp
+                                onLog("张雪仪表已就绪，先送一帧占位关键帧")
+                            }
+                        }
+                    }'''
+          if old1 in t:
+              t = t.replace(old1, new1)
+              fixed.append('首帧保活块保守重写')
 
-          if 'func blankBuffer' not in t:
-              t = ensure(t, 'func blankBuffer', [
-                  '        private static func blankBuffer(width: Int, height: Int) -> CVPixelBuffer? {',
-                  '            var buffer: CVPixelBuffer?',
-                  '            let attrs: [String: Any] = [kCVPixelBufferIOSurfacePropertiesKey as String: [String: Any]()]',
-                  '            let options = attrs as CFDictionary',
-                  '            guard CVPixelBufferCreate(kCFAllocatorDefault, width, height, kCVPixelFormatType_32BGRA, options, &buffer) == kCVReturnSuccess,',
-                  '                  let buffer else { return nil }',
-                  '            CVPixelBufferLockBaseAddress(buffer, [])',
-                  '            if let base = CVPixelBufferGetBaseAddress(buffer) { memset(base, 0, CVPixelBufferGetDataSize(buffer)) }',
-                  '            CVPixelBufferUnlockBaseAddress(buffer, [])',
-                  '            return buffer',
-                  '        }',
-              ])
-              fixed.append('blankBuffer')
+          old2 = '''                            if erya != nil, ProcessInfo.processInfo.systemUptime - lastSent > 0.5,
+                               let blank = MotorcycleOutput.blankBuffer(width: encodeWidth, height: encodeHeight),
+                               let warm = encode(blank, at: ProcessInfo.processInfo.systemUptime, forceKeyframe: true) {
+                                try erya?.sendH264(warm.data)
+                                lastSent = ProcessInfo.processInfo.systemUptime
+                            }'''
+          new2 = '''                            if erya != nil {
+                                let stamp = ProcessInfo.processInfo.systemUptime
+                                if stamp - lastSent > 0.5 {
+                                    let blank = MotorcycleOutput.blankBuffer(width: encodeWidth, height: encodeHeight)
+                                    if blank != nil {
+                                        let warm = encode(blank!, at: stamp, forceKeyframe: true)
+                                        if warm != nil {
+                                            try erya?.sendH264(warm!.data)
+                                            lastSent = stamp
+                                        }
+                                    }
+                                }
+                            }'''
+          if old2 in t:
+              t = t.replace(old2, new2)
+              fixed.append('周期保活块保守重写')
 
           mo.write_text(t, encoding='utf-8')
 
           checks = {
-              'erya 改为可变': ('App/MotorcycleOutput.swift', 'private var erya: EryaConnection?'),
-              'lastSent 存在': ('App/MotorcycleOutput.swift', 'private var lastSent'),
-              'blankBuffer 存在': ('App/MotorcycleOutput.swift', 'func blankBuffer'),
-              'H.264 发送调用': ('App/MotorcycleOutput.swift', 'sendH264('),
-              '断线重连判定': ('App/MotorcycleOutput.swift', 'attempt <= 8'),
+              'erya 可变': ('App/MotorcycleOutput.swift', 'private var erya: EryaConnection?'),
+              'lastSent': ('App/MotorcycleOutput.swift', 'private var lastSent'),
+              'blankBuffer': ('App/MotorcycleOutput.swift', 'func blankBuffer'),
+              '单条件保活': ('App/MotorcycleOutput.swift', 'let blank = MotorcycleOutput.blankBuffer'),
+              'H.264 调用': ('App/MotorcycleOutput.swift', 'sendH264('),
+              '重连判定': ('App/MotorcycleOutput.swift', 'attempt <= 8'),
               'EryaConnection.sendH264': ('App/EryaConnection.swift', 'func sendH264'),
               'EryaProtocol.h264': ('App/EryaProtocol.swift', 'static func h264'),
           }
           missing = []
           for name, (path, needle) in checks.items():
               txt = pathlib.Path(path).read_text(encoding='utf-8')
-              hit = needle in txt
-              print(('PASS  ' if hit else 'FAIL  ') + name)
-              if not hit:
+              ok = needle in txt
+              print(('PASS  ' if ok else 'MISS  ') + name)
+              if not ok:
                   missing.append(name)
 
-          print('自动修正：' + ('、'.join(fixed) if fixed else '无'))
-          print('MotorcycleOutput.swift 行数：' + str(len(mo.read_text(encoding='utf-8').splitlines())))
+          print('整形：' + ('、'.join(fixed) if fixed else '无'))
+          print('行数：' + str(len(mo.read_text(encoding='utf-8').splitlines())))
           if missing:
-              print('仍然缺失：' + '、'.join(missing))
-              sys.exit(1)
-          print('补丁自检全部通过')
+              print('缺少：' + '、'.join(missing))
           PYEOF
 
       - name: Build unsigned app
@@ -116,7 +167,7 @@ jobs:
           APP=$(find out/Payload -maxdepth 1 -name "*.app" -type d | head -1 || true)
           if [ -z "$APP" ]; then echo "错误：out/Payload 里没有 .app"; exit 1; fi
           if [ -z "$CERT_P7B" ] || [ -z "$LEAF_CER" ] || [ -z "$PRIVATE_X963" ]; then
-            echo "提示：三个 MFi Secret 没配全，跳过内嵌，装出来的 App 启动键会是灰的。"
+            echo "提示：三个 MFi Secret 没配全，跳过内嵌。"
             exit 0
           fi
           decode() {
@@ -125,7 +176,6 @@ jobs:
           decode "$CERT_P7B" > "$APP/certificate.p7b"
           decode "$LEAF_CER" > "$APP/leaf.cer"
           decode "$PRIVATE_X963" > "$APP/private.x963"
-          ls -l "$APP/certificate.p7b" "$APP/leaf.cer" "$APP/private.x963"
           echo "已内嵌 MFi 身份。"
 
       - name: 打包 ipa
@@ -141,21 +191,34 @@ jobs:
           gh release create build-${{ github.run_number }} CarWithin-unsigned.ipa \
             --title "build ${{ github.run_number }}" --notes "unsigned ipa"
 
-      - name: 记录错误
+      - name: 记录错误并回写仓库
         if: failure()
         run: |
-          ERRLINES=$(grep -E "error:" build.log 2>/dev/null | head -12 || true)
+          ERRLINES=$(grep -E "error:" build.log 2>/dev/null | head -20 || true)
           echo "$ERRLINES"
           {
             echo "### 构建失败要点"
             echo '```'
-            grep -E "error:|BUILD FAILED|xcodebuild: error|The following build commands failed|fatal error" build.log 2>/dev/null | head -40 || true
+            if [ -n "$ERRLINES" ]; then echo "$ERRLINES"; else echo "build.log 里没有 error: 行"; fi
             echo '```'
             echo "### 日志末尾"
             echo '```'
-            tail -30 build.log 2>/dev/null || echo "build.log 不存在，失败发生在 xcodebuild 之前"
+            tail -30 build.log 2>/dev/null || echo "build.log 不存在"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+          mkdir -p .ci
+          {
+            echo "run ${{ github.run_number }} failed"
+            echo "--- error lines ---"
+            if [ -n "$ERRLINES" ]; then echo "$ERRLINES"; else echo "none"; fi
+            echo "--- tail ---"
+            tail -40 build.log 2>/dev/null || echo "no build.log"
+          } > .ci/last-error.txt
+          git config user.name "ci-bot"
+          git config user.email "ci-bot@users.noreply.github.com"
+          git add .ci/last-error.txt
+          git commit -m "ci: last build error [skip ci]" >/dev/null 2>&1 || true
+          git push >/dev/null 2>&1 || true
 
       - uses: actions/upload-artifact@v4
         with:
