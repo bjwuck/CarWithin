@@ -37,72 +37,47 @@ jobs:
       - name: 兜底整形与自检
         run: |
           python3 - <<'PYEOF'
-          import pathlib, re, hashlib, sys
+          import pathlib, re, hashlib
 
+          fixed = []
           mo = pathlib.Path('App/MotorcycleOutput.swift')
           t = mo.read_text(encoding='utf-8')
-          fixed = []
 
-          lines = t.splitlines()
-          start = next((i for i, l in enumerate(lines) if l.strip().startswith('private static func blankBuffer')), None)
-          if start is None:
-              fn = [
-                  '        private var lastSent = -Double.infinity',
-                  '        private static func blankBuffer(width: Int, height: Int) -> CVPixelBuffer? {',
-                  '            var raw: CVPixelBuffer?',
-                  '            let status = CVPixelBufferCreate(kCFAllocatorDefault, width, height, kCVPixelFormatType_32BGRA, nil, &raw)',
-                  '            if status != kCVReturnSuccess { return nil }',
-                  '            if raw == nil { return nil }',
-                  '            let made = raw!',
-                  '            CVPixelBufferLockBaseAddress(made, [])',
-                  '            let bytes = CVPixelBufferGetDataSize(made)',
-                  '            let base = CVPixelBufferGetBaseAddress(made)',
-                  '            if base != nil {',
-                  '                memset(base!, 0, bytes)',
-                  '            }',
-                  '            CVPixelBufferUnlockBaseAddress(made, [])',
-                  '            return made',
-                  '        }',
-              ]
-              if 'private var lastSent' in t:
-                  fn = fn[1:]
-              if 'func start() {' not in t:
-                  raise SystemExit('FATAL: 找不到 func start()')
-              idx = next(i for i, l in enumerate(lines) if l.strip() == 'func start() {')
-              lines[idx:idx] = fn
-              t = '\n'.join(lines) + '\n'
-              fixed.append('blankBuffer 插入')
+          need = []
+          if 'private var lastSent' not in t:
+              need.append('lastSent')
+          if 'func blankBuffer' not in t:
+              need.append('blankBuffer')
+          if need:
+              block = []
+              if 'lastSent' in need:
+                  block.append('    private var lastSent = -Double.infinity')
+              if 'blankBuffer' in need:
+                  block += [
+                      '    private static func blankBuffer(width: Int, height: Int) -> CVPixelBuffer? {',
+                      '        var raw: CVPixelBuffer?',
+                      '        let status = CVPixelBufferCreate(kCFAllocatorDefault, width, height, kCVPixelFormatType_32BGRA, nil, &raw)',
+                      '        if status != kCVReturnSuccess { return nil }',
+                      '        if raw == nil { return nil }',
+                      '        let made = raw!',
+                      '        CVPixelBufferLockBaseAddress(made, [])',
+                      '        let bytes = CVPixelBufferGetDataSize(made)',
+                      '        let base = CVPixelBufferGetBaseAddress(made)',
+                      '        if base != nil {',
+                      '            memset(base!, 0, bytes)',
+                      '        }',
+                      '        CVPixelBufferUnlockBaseAddress(made, [])',
+                      '        return made',
+                      '    }',
+                  ]
               lines = t.splitlines()
-              start = next((i for i, l in enumerate(lines) if l.strip().startswith('private static func blankBuffer')), None)
-          if start is not None:
-              depth = 1
-              end = None
-              for i in range(start + 1, len(lines)):
-                  depth += lines[i].count('{') - lines[i].count('}')
-                  if depth <= 0:
-                      end = i
-                      break
-              if end is None:
-                  raise SystemExit('FATAL: blankBuffer 函数没有闭合')
-              lines[start:end + 1] = [
-                  '        private static func blankBuffer(width: Int, height: Int) -> CVPixelBuffer? {',
-                  '            var raw: CVPixelBuffer?',
-                  '            let status = CVPixelBufferCreate(kCFAllocatorDefault, width, height, kCVPixelFormatType_32BGRA, nil, &raw)',
-                  '            if status != kCVReturnSuccess { return nil }',
-                  '            if raw == nil { return nil }',
-                  '            let made = raw!',
-                  '            CVPixelBufferLockBaseAddress(made, [])',
-                  '            let bytes = CVPixelBufferGetDataSize(made)',
-                  '            let base = CVPixelBufferGetBaseAddress(made)',
-                  '            if base != nil {',
-                  '                memset(base!, 0, bytes)',
-                  '            }',
-                  '            CVPixelBufferUnlockBaseAddress(made, [])',
-                  '            return made',
-                  '        }',
-              ]
+              idx = next((i for i, l in enumerate(lines) if 'class MotorcycleOutput' in l), None)
+              if idx is None:
+                  raise SystemExit('FATAL: 找不到 class MotorcycleOutput')
+              lines[idx + 1:idx + 1] = block
               t = '\n'.join(lines) + '\n'
-              fixed.append('blankBuffer 保守重写')
+              mo.write_text(t, encoding='utf-8')
+              fixed.append('类内补齐 ' + '/'.join(need))
 
           old1 = '''                    if erya != nil, let blank = MotorcycleOutput.blankBuffer(width: encodeWidth, height: encodeHeight),
                                  let warm = encode(blank, at: ProcessInfo.processInfo.systemUptime, forceKeyframe: true) {
@@ -124,6 +99,7 @@ jobs:
                               }'''
           if old1 in t:
               t = t.replace(old1, new1)
+              mo.write_text(t, encoding='utf-8')
               fixed.append('首帧保活块保守重写')
 
           old2 = '''                            if erya != nil, ProcessInfo.processInfo.systemUptime - lastSent > 0.5,
@@ -147,9 +123,16 @@ jobs:
                                       }'''
           if old2 in t:
               t = t.replace(old2, new2)
+              mo.write_text(t, encoding='utf-8')
               fixed.append('周期保活块保守重写')
 
-          mo.write_text(t, encoding='utf-8')
+          nr = pathlib.Path('App/NativeReceiver.swift')
+          if nr.exists():
+              ns = nr.read_text(encoding='utf-8')
+              if 'profile == .ns150la' in ns:
+                  ns = ns.replace('profile == .ns150la', 'false')
+                  nr.write_text(ns, encoding='utf-8')
+                  fixed.append('断开 ns150la 引用')
 
           checks = {
               'erya 可变': ('App/MotorcycleOutput.swift', 'private var erya: EryaConnection?'),
@@ -212,7 +195,6 @@ jobs:
               print('pbxproj：未找到 Sources 段')
 
           print('整形：' + ('、'.join(fixed) if fixed else '无'))
-          print('行数：' + str(len(mo.read_text(encoding='utf-8').splitlines())))
           if missing:
               print('缺少：' + '、'.join(missing))
           PYEOF
