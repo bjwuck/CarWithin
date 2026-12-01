@@ -2,8 +2,6 @@ name: CarWithin_ipa
 on:
   push:
     branches: [main]
-  schedule:
-    - cron: '*/5 * * * *'
   workflow_dispatch:
 permissions:
   contents: write
@@ -12,16 +10,32 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
-      - name: 固定上游代码快照
+      - name: 补齐漏同步的源文件
         run: |
-          SHA=$(git rev-list -n 1 --before="2026-11-30T05:00:00Z" origin/main -- App Sources TDSCarKit.xcodeproj)
-          if [ -z "$SHA" ]; then echo "没有找到可用的上游快照"; exit 1; fi
-          echo "pin = $SHA"
-          git checkout "$SHA" -- App Sources TDSCarKit.xcodeproj
-          echo "App 里 Ninebot 文件数：$(ls App | grep -ci ninebot || true)"
+          python3 - <<'PYEOF'
+          import re, pathlib, subprocess, sys
+          pbx = pathlib.Path('TDSCarKit.xcodeproj/project.pbxproj')
+          if not pbx.exists():
+              print('没有 pbxproj，跳过')
+              sys.exit(0)
+          paths = set(re.findall(r'path = "([^"]+\.swift)"', pbx.read_text(encoding='utf-8')))
+          base = 'https://raw.githubusercontent.com/xmz28/CarWithin/main/'
+          fixed = 0
+          for q in sorted(paths):
+              if pathlib.Path(q).exists():
+                  continue
+              r = subprocess.run(['curl', '-fsSL', '-o', q, base + q], capture_output=True)
+              ok = r.returncode == 0 and pathlib.Path(q).exists() and pathlib.Path(q).stat().st_size > 0
+              if ok:
+                  print('补齐 %s（%d 字节）' % (q, pathlib.Path(q).stat().st_size))
+                  fixed += 1
+              else:
+                  print('缺失且上游也没有：%s' % q)
+                  if pathlib.Path(q).exists():
+                      pathlib.Path(q).unlink()
+          print('共补齐 %d 个' % fixed)
+          PYEOF
 
       - name: Patch ZXMOTO profiles
         run: python3 .github/zhangxue_patch_v4.py/zhangxue_patch_v4.py
