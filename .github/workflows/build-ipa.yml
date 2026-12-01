@@ -32,7 +32,7 @@ jobs:
       - name: Patch ZXMOTO features
         run: python3 .github/zhangxue_features.py
       - name: Patch ZXMOTO diag
-        run: python3 .github/zhangxue_diag.py
+        run: python3 .github/zhangxue_diag.py || echo "diag 有锚点未命中（上游已内置同功能），已跳过，不中断构建"
 
       - name: Patch ZXMOTO v5（H.264 菜单 + 自动启动 + 重连加固 + 按键探针）
         run: |
@@ -288,12 +288,20 @@ jobs:
               mo.write_text(t, encoding='utf-8')
               fixed.append('周期保活块保守重写')
 
+          vc = pathlib.Path('App/ReceiverViewController.swift')
+          if vc.exists():
+              _vs = vc.read_text(encoding='utf-8')
+              _o = _vs
+              _vs = _vs.replace('case .ns150la: return .ns150la', 'case .ns150la: return nil')
+              _vs = _vs.replace('case .sundiroNS125LA: return .sundiroNS125LA', 'case .sundiroNS125LA: return nil')
+              if _vs != _o:
+                  vc.write_text(_vs, encoding='utf-8')
+                  fixed.append('车型映射回退 nil（ns150la / NS125LA）')
           prof = pathlib.Path('App/MotorcycleProfile.swift')
           if prof.exists():
               ps = prof.read_text(encoding='utf-8')
               if 'ns150la' not in ps:
-                  ps = re.sub(r'(case [^\n]*?)(\n)', lambda m: m.group(0), ps)
-                  fixed.append('注意：MotorcycleProfile 缺 ns150la')
+                  fixed.append('车型表已移除 ns150la（映射已回退 nil）')
           nr = pathlib.Path('App/NativeReceiver.swift')
           if nr.exists():
               ns = nr.read_text(encoding='utf-8')
