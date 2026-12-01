@@ -1,0 +1,71 @@
+name: CarWithin ZxMoto
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: 应用张雪 v4 补丁
+        run: python3 zhangxue_patch_v4.py
+
+      - name: 兜底整形
+        continue-on-error: true
+        run: |
+          python3 - <<'PYEOF'
+          import pathlib
+          mo = pathlib.Path('App/MotorcycleOutput.swift')
+          if mo.exists():
+              t = mo.read_text(encoding='utf-8')
+              lines = [l for l in t.splitlines() if 'func blankBuffer' not in l]
+              block = ['    private static func blankBuffer(width: Int, height: Int) -> CVPixelBuffer? {',
+                       '        var raw: CVPixelBuffer?',
+                       '        CVPixelBufferCreate(kCFAllocatorDefault, width, height, kCVPixelFormatType_32BGRA, nil, &raw)',
+                       '        guard let made = raw else { return nil }',
+                       '        CVPixelBufferLockBaseAddress(made, [])',
+                       '        if let base = CVPixelBufferGetBaseAddress(made) { memset(base, 0, CVPixelBufferGetDataSize(made)) }',
+                       '        CVPixelBufferUnlockBaseAddress(made, [])',
+                       '        return made',
+                       '    }']
+              idx = next((i for i,l in enumerate(lines) if 'class MotorcycleOutput' in l), None)
+              if idx: lines.insert(idx+1, '\n'.join(block))
+              mo.write_text('\n'.join(lines), encoding='utf-8')
+              print('blankBuffer 归位完成')
+          PYEOF
+
+      - name: Build unsigned app
+        run: |
+          set -eo pipefail
+          PJ=$(find . -name "*.xcodeproj" -not -path "*Legacy*" | head -1)
+          S=$(xcodebuild -project "$PJ" -list -json | python3 -c 'import sys,json;d=json.load(sys.stdin);p=d.get("project",{});print((p.get("schemes") or [])[0])')
+          xcodebuild -project "$PJ" -scheme "$S" -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build 2>&1 | tee build.log
+          mkdir -p out/Payload
+          find build/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" -exec cp -R {} out/Payload/ \;
+
+      - name: 打包 ipa
+        run: |
+          cd out && zip -qr ../CarWithin-unsigned-zxmoto-${{ github.run_number }}.ipa Payload && cd ..
+          ls -lh CarWithin-unsigned-zxmoto-*.ipa
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create build-${{ github.run_number }} CarWithin-unsigned-zxmoto-${{ github.run_number }}.ipa \
+            --title "build ${{ github.run_number }} (zxmoto)" \
+            --notes "unsigned ipa | 张雪 v4 补丁"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CarWithin-zxmoto
+          path: "CarWithin-unsigned-zxmoto-*.ipa"
+
+      - name: 失败摘要
+        if: failure()
+        run: |
+          { echo '```'; grep -E "error:" build.log | head -20 || echo "无"; echo '```'; tail -20 build.log; } >> "$GITHUB_STEP_SUMMARY"
