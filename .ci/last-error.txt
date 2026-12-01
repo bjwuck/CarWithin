@@ -1,0 +1,44 @@
+run 55 failed
+--- error lines ---
+/Users/runner/work/CarWithin/CarWithin/App/ReceiverViewController.swift:248:33: error: cannot find type 'NinebotVehicleConnection' in scope
+--- tail ---
+    
+
+SwiftCompile normal arm64 /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/AnnexB.swift (in target 'TDSCarKit' from project 'TDSCarKit')
+    cd /Users/runner/work/CarWithin/CarWithin
+    
+
+SwiftCompile normal arm64 /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/AudioStream.swift (in target 'TDSCarKit' from project 'TDSCarKit')
+    cd /Users/runner/work/CarWithin/CarWithin
+    
+
+SwiftCompile normal arm64 /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/BLEFrame.swift (in target 'TDSCarKit' from project 'TDSCarKit')
+    cd /Users/runner/work/CarWithin/CarWithin
+    
+
+SwiftCompile normal arm64 /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/BMSExperience.swift (in target 'TDSCarKit' from project 'TDSCarKit')
+    cd /Users/runner/work/CarWithin/CarWithin
+    
+
+SwiftCompile normal arm64 /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/BMSFamily.swift (in target 'TDSCarKit' from project 'TDSCarKit')
+    cd /Users/runner/work/CarWithin/CarWithin
+    
+
+SwiftCompile normal arm64 /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/BMSFieldCapabilities.swift (in target 'TDSCarKit' from project 'TDSCarKit')
+    cd /Users/runner/work/CarWithin/CarWithin
+    
+
+SwiftCompile normal arm64 /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/BMSJBDJK.swift (in target 'TDSCarKit' from project 'TDSCarKit')
+    cd /Users/runner/work/CarWithin/CarWithin
+    
+
+SwiftCompile normal arm64 Compiling\ NinebotProtocol.swift,\ NinebotUDPSocket.swift,\ PxcAutoStartProbe.swift,\ PxcConnection.swift,\ ReceiverConfiguration.swift,\ ReceiverViewController.swift,\ SameDeviceProbe.swift,\ SettingsUI.swift,\ ShouquConnection.swift,\ ShouquProtocol.swift,\ SupportViews.swift,\ SupporterDirectory.swift,\ TailingConnection.swift,\ TailingDiscovery.swift,\ TailingDisplayProfile.swift,\ TailingH264Decoder.swift,\ TailingIdentity.swift,\ TailingOutput.swift,\ TailingProtocol.swift,\ TailingSocket.swift,\ ThinkerRideBLE.swift,\ ThinkerRideConnection.swift /Users/runner/work/CarWithin/CarWithin/App/NinebotProtocol.swift /Users/runner/work/CarWithin/CarWithin/App/NinebotUDPSocket.swift /Users/runner/work/CarWithin/CarWithin/App/PxcAutoStartProbe.swift /Users/runner/work/CarWithin/CarWithin/App/PxcConnection.swift /Users/runner/work/CarWithin/CarWithin/App/ReceiverConfiguration.swift /Users/runner/work/CarWithin/CarWithin/App/ReceiverViewController.swift /Users/runner/work/CarWithin/CarWithin/App/SameDeviceProbe.swift /Users/runner/work/CarWithin/CarWithin/App/SettingsUI.swift /Users/runner/work/CarWithin/CarWithin/App/ShouquConnection.swift /Users/runner/work/CarWithin/CarWithin/App/ShouquProtocol.swift /Users/runner/work/CarWithin/CarWithin/App/SupportViews.swift /Users/runner/work/CarWithin/CarWithin/App/SupporterDirectory.swift /Users/runner/work/CarWithin/CarWithin/App/TailingConnection.swift /Users/runner/work/CarWithin/CarWithin/App/TailingDiscovery.swift /Users/runner/work/CarWithin/CarWithin/App/TailingDisplayProfile.swift /Users/runner/work/CarWithin/CarWithin/App/TailingH264Decoder.swift /Users/runner/work/CarWithin/CarWithin/App/TailingIdentity.swift /Users/runner/work/CarWithin/CarWithin/App/TailingOutput.swift /Users/runner/work/CarWithin/CarWithin/App/TailingProtocol.swift /Users/runner/work/CarWithin/CarWithin/App/TailingSocket.swift /Users/runner/work/CarWithin/CarWithin/App/ThinkerRideBLE.swift /Users/runner/work/CarWithin/CarWithin/App/ThinkerRideConnection.swift (in target 'TDSCarKit' from project 'TDSCarKit')
+
+** BUILD FAILED **
+
+
+The following build commands failed:
+	SwiftEmitModule normal arm64 Emitting\ module\ for\ TDSCarKit (in target 'TDSCarKit' from project 'TDSCarKit')
+	EmitSwiftModule normal arm64 (in target 'TDSCarKit' from project 'TDSCarKit')
+	Building project TDSCarKit with scheme TDSCarKit and configuration Release
+(3 failures)
