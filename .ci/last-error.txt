@@ -1,34 +1,34 @@
-run 57 failed
+run 58 failed
 --- error lines ---
 /Users/runner/work/CarWithin/CarWithin/App/ReceiverViewController.swift:248:33: error: cannot find type 'NinebotVehicleConnection' in scope
 --- tail ---
     
 
-SwiftCompile normal arm64 /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/Vendor/BigInt/Square\ Root.swift (in target 'TDSCarKit' from project 'TDSCarKit')
+SwiftCompile normal arm64 /Users/runner/work/CarWithin/CarWithin/App/MediaSockets.swift (in target 'TDSCarKit' from project 'TDSCarKit')
     cd /Users/runner/work/CarWithin/CarWithin
     
 
-SwiftCompile normal arm64 /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/Vendor/BigInt/Strideable.swift (in target 'TDSCarKit' from project 'TDSCarKit')
+SwiftCompile normal arm64 /Users/runner/work/CarWithin/CarWithin/App/MotorcycleOutput.swift (in target 'TDSCarKit' from project 'TDSCarKit')
     cd /Users/runner/work/CarWithin/CarWithin
     
 
-SwiftCompile normal arm64 /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/Vendor/BigInt/String\ Conversion.swift (in target 'TDSCarKit' from project 'TDSCarKit')
+SwiftCompile normal arm64 /Users/runner/work/CarWithin/CarWithin/App/MotorcycleProfile.swift (in target 'TDSCarKit' from project 'TDSCarKit')
     cd /Users/runner/work/CarWithin/CarWithin
     
 
-SwiftCompile normal arm64 /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/Vendor/BigInt/Subtraction.swift (in target 'TDSCarKit' from project 'TDSCarKit')
+SwiftCompile normal arm64 /Users/runner/work/CarWithin/CarWithin/App/NativeReceiver.swift (in target 'TDSCarKit' from project 'TDSCarKit')
     cd /Users/runner/work/CarWithin/CarWithin
     
 
-SwiftCompile normal arm64 /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/Vendor/BigInt/Words\ and\ Bits.swift (in target 'TDSCarKit' from project 'TDSCarKit')
+SwiftCompile normal arm64 /Users/runner/work/CarWithin/CarWithin/App/NinebotH264Encoder.swift (in target 'TDSCarKit' from project 'TDSCarKit')
     cd /Users/runner/work/CarWithin/CarWithin
     
 
-SwiftCompile normal arm64 /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/VideoCodec.swift (in target 'TDSCarKit' from project 'TDSCarKit')
+SwiftCompile normal arm64 /Users/runner/work/CarWithin/CarWithin/App/NinebotKCPVideo.swift (in target 'TDSCarKit' from project 'TDSCarKit')
     cd /Users/runner/work/CarWithin/CarWithin
     
 
-SwiftCompile normal arm64 /Users/runner/work/CarWithin/CarWithin/build/Build/Intermediates.noindex/TDSCarKit.build/Release-iphoneos/TDSCarKit.build/DerivedSources/GeneratedAssetSymbols.swift (in target 'TDSCarKit' from project 'TDSCarKit')
+SwiftCompile normal arm64 /Users/runner/work/CarWithin/CarWithin/App/NinebotOutput.swift (in target 'TDSCarKit' from project 'TDSCarKit')
     cd /Users/runner/work/CarWithin/CarWithin
     
 
@@ -38,7 +38,7 @@ SwiftCompile normal arm64 Compiling\ ThinkerRideProtocol.swift,\ VideoOutputServ
 
 
 The following build commands failed:
-	SwiftEmitModule normal arm64 Emitting\ module\ for\ TDSCarKit (in target 'TDSCarKit' from project 'TDSCarKit')
 	EmitSwiftModule normal arm64 (in target 'TDSCarKit' from project 'TDSCarKit')
+	SwiftEmitModule normal arm64 Emitting\ module\ for\ TDSCarKit (in target 'TDSCarKit' from project 'TDSCarKit')
 	Building project TDSCarKit with scheme TDSCarKit and configuration Release
 (3 failures)
