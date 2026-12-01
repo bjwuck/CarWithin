@@ -11,31 +11,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: 补齐漏同步的源文件
+      - name: 同步上游代码
         run: |
-          python3 - <<'PYEOF'
-          import re, pathlib, subprocess, sys
-          pbx = pathlib.Path('TDSCarKit.xcodeproj/project.pbxproj')
-          if not pbx.exists():
-              print('没有 pbxproj，跳过')
-              sys.exit(0)
-          paths = set(re.findall(r'path = "([^"]+\.swift)"', pbx.read_text(encoding='utf-8')))
-          base = 'https://raw.githubusercontent.com/xmz28/CarWithin/main/'
-          fixed = 0
-          for q in sorted(paths):
-              if pathlib.Path(q).exists():
-                  continue
-              r = subprocess.run(['curl', '-fsSL', '-o', q, base + q], capture_output=True)
-              ok = r.returncode == 0 and pathlib.Path(q).exists() and pathlib.Path(q).stat().st_size > 0
-              if ok:
-                  print('补齐 %s（%d 字节）' % (q, pathlib.Path(q).stat().st_size))
-                  fixed += 1
-              else:
-                  print('缺失且上游也没有：%s' % q)
-                  if pathlib.Path(q).exists():
-                      pathlib.Path(q).unlink()
-          print('共补齐 %d 个' % fixed)
-          PYEOF
+          set -e
+          curl -fsSL -o /tmp/up.tgz https://codeload.github.com/xmz28/CarWithin/tar.gz/refs/heads/main
+          rm -rf /tmp/up && mkdir -p /tmp/up
+          tar xzf /tmp/up.tgz -C /tmp/up --strip-components=1
+          for d in App Sources; do
+            if [ -d "/tmp/up/$d" ]; then
+              rm -rf "./$d"
+              cp -R "/tmp/up/$d" "./$d"
+              echo "同步 $d：$(find "./$d" -name '*.swift' | wc -l) 个 swift"
+            fi
+          done
+          cp /tmp/up/TDSCarKit.xcodeproj/project.pbxproj TDSCarKit.xcodeproj/project.pbxproj
+          echo "同步工程文件完成"
 
       - name: Patch ZXMOTO profiles
         run: python3 .github/zhangxue_patch_v4.py/zhangxue_patch_v4.py
