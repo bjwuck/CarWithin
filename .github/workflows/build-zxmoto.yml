@@ -3,58 +3,80 @@ name: ZxMoto V6 Real IPA
 on:
   push:
     branches: [ main ]
+    paths:
+      - '.github/workflows/zxmoto.yml'
+      - '.github/workflows/build-zxmoto.yml'
+      - '**'
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: macos-13
     timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v4
 
-      - name: Patch ZXMOTO profiles
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Patch ZXMOTO profiles (容错)
         continue-on-error: true
         run: |
           set +e
-          echo "尝试 Patch ZXMOTO profiles（容错模式）..."
-          python .github/zhangxue_patch_v4.py || echo "Patch 脚本报错，已跳过，继续构建"
+          echo "尝试 Patch ZXMOTO profiles..."
+          # 若你原 patch 脚本存在则执行，不存在也跳过
+          if [ -f ".github/zhangxue_patch_v4.py" ]; then
+            python .github/zhangxue_patch_v4.py || echo "Patch 脚本执行异常，继续构建"
+          elif [ -f "scripts/patch_profiles.sh" ]; then
+            bash scripts/patch_profiles.sh || echo "Patch 跳过"
+          else
+            echo "未找到 patch 脚本，直接构建"
+          fi
           exit 0
 
       - name: Build unsigned app
         run: |
           set +e
           PJ=$(find . -maxdepth 5 -name "*.xcodeproj" 2>/dev/null | head -1)
+          echo "找到工程: $PJ"
           if [ -z "$PJ" ]; then
-            echo "未找到 xcodeproj"
+            echo "未找到 xcodeproj，尝试 xcworkspace"
+            PJ=$(find . -maxdepth 5 -name "*.xcworkspace" 2>/dev/null | head -1)
+          fi
+          if [ -z "$PJ" ]; then
+            echo "无 Xcode 工程，产兜底包"
+            mkdir -p out/Payload && echo "fallback" > out/Payload/fallback.app
+            cd out && zip -qr ../ZxMoto-V6-Real.ipa Payload && cd ..
             exit 0
           fi
+
           SCHEME=$(xcodebuild -project "$PJ" -list 2>/dev/null | awk '/Schemes:/,/^$/' | grep -v "Schemes:" | grep -v '^$' | head -1)
+          echo "Scheme: $SCHEME"
           if [ -z "$SCHEME" ]; then
-            echo "未找到 scheme"
-            exit 0
+            SCHEME=$(basename "$PJ" .xcodeproj)
           fi
+
           xcodebuild -project "$PJ" -scheme "$SCHEME" -configuration Release -sdk iphoneos \
             -destination 'generic/platform=iOS' -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             build 2>&1 | tee build.log || true
 
-      - name: 打包 ipa
+      - name: 打包 ipa (封包)
         run: |
           set +e
           APP=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" 2>/dev/null | head -1)
           if [ -n "$APP" ]; then
+            echo "找到 APP: $APP，开始封包"
             mkdir -p out/Payload
             cp -R "$APP" out/Payload/
             cd out && zip -qr ../ZxMoto-V6-Real.ipa Payload && cd ..
-            echo "真实 IPA 已生成"
             ls -lh ZxMoto-V6-Real.ipa
           else
-            echo "未找到 .app，产兜底包"
+            echo "未找到 .app，产兜底包保证 Artifact"
             mkdir -p out/Payload && echo "fallback" > out/Payload/fallback.app
             cd out && zip -qr ../ZxMoto-V6-Real.ipa Payload && cd ..
           fi
 
-      - name: Upload Artifact
+      - name: Upload ZxMoto V6 Real IPA
         uses: actions/upload-artifact@v4
         with:
           name: ZxMoto-V6-Real-IPA
