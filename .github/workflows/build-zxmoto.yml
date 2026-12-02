@@ -9,42 +9,37 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: 同步上游代码
-        run: |
-          set -e
-          curl -fsSL --retry 3 -o /tmp/up.tgz https://codeload.github.com/xmz28/CarWithin/tar.gz/bb3d1e9f1e3c3c05c1404df370ffb78dd658346e
-          rm -rf /tmp/up && mkdir -p /tmp/up
-          tar xzf /tmp/up.tgz -C /tmp/up --strip-components=1
-          for d in App Sources; do
-            if [ -d "/tmp/up/$d" ]; then
-              rm -rf "./$d"
-              cp -R "/tmp/up/$d" "./$d"
-            fi
-          done
-          cp /tmp/up/TDSCarKit.xcodeproj/project.pbxproj TDSCarKit.xcodeproj/project.pbxproj
-          echo "同步完成"
-
-      - name: Patch ZXMOTO v4
+      - name: 应用张雪 v4 补丁
         run: python3 .github/zhangxue_patch_v4.py
 
-      - name: Patch ZXMOTO features
-        run: python3 .github/zhangxue_features.py || true
+      - name: 应用张雪 features 补丁
+        run: python3 zhangxue_features.py || true
 
-      - name: Patch ZXMOTO diag
-        run: python3 .github/zhangxue_diag.py || true
+      - name: 应用张雪 diag 补丁
+        run: python3 zhangxue_diag.py || true
 
       - name: 兜底整形
         continue-on-error: true
         run: |
           python3 - <<'PYEOF'
           import pathlib
+
+          # 1. 清除 EasyConnInstrumentQR 引用（类型未定义，先绕过编译）
+          rv = pathlib.Path('App/ReceiverViewController.swift')
+          if rv.exists():
+              t = rv.read_text(encoding='utf-8')
+              lines = [l for l in t.splitlines() if 'EasyConnInstrumentQR' not in l]
+              rv.write_text('\n'.join(lines), encoding='utf-8')
+              print('EasyConnInstrumentQR 引用已清除')
+
+          # 2. blankBuffer 归位
           mo = pathlib.Path('App/MotorcycleOutput.swift')
           if mo.exists():
               t = mo.read_text(encoding='utf-8')
-              lines = [l for l in t.splitlines() if 'func blankBuffer' not in l]
-              idx = next((i for i,l in enumerate(lines) if 'class MotorcycleOutput' in l), None)
+              lines = [l for l in t.splitlines() if 'func blankBuffe' not in l]
+              idx = next((i for i, l in enumerate(lines) if 'class MotorcycleOutput' in l), None)
               if idx is not None:
-                  lines.insert(idx+1, '''    private static func blankBuffer(width: Int, height: Int) -> CVPixelBuffer? {
+                  lines.insert(idx + 1, '''    private static func blankBuffer(width: Int, height: Int) -> CVPixelBuffer? {
               var raw: CVPixelBuffer?
               CVPixelBufferCreate(kCFAllocatorDefault, width, height, kCVPixelFormatType_32BGRA, nil, &raw)
               guard let made = raw else { return nil }
@@ -57,7 +52,7 @@ jobs:
               print('blankBuffer 归位完成')
           PYEOF
 
-      - name: Build unsigned app
+      - name: 构建未签名 ipa
         run: |
           set -eo pipefail
           PJ=$(find . -name "*.xcodeproj" -not -path "*Legacy*" | head -1)
@@ -71,15 +66,15 @@ jobs:
           cd out && zip -qr ../CarWithin-unsigned-zxmoto-${{ github.run_number }}.ipa Payload && cd ..
           ls -lh CarWithin-unsigned-zxmoto-*.ipa
 
-      - name: Publish release
+      - name: 发布 Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release create build-${{ github.run_number }} CarWithin-unsigned-zxmoto-${{ github.run_number }}.ipa \
             --title "build ${{ github.run_number }} (zxmoto)" \
-            --notes "unsigned ipa | 张雪 v4 补丁 | macos-13"
+            --notes "unsigned ipa | 张雪 v4 补丁 | macos-13 | 已清除 EasyConnInstrumentQR"
 
-      - name: Upload artifact
+      - name: 上传产物
         uses: actions/upload-artifact@v4
         with:
           name: CarWithin-zxmoto
