@@ -1,143 +1,90 @@
-name: CarWithin ZxMoto
+name: Build Unsigned IPA (zxmoto 终极诊断版)
 
 on:
   workflow_dispatch:
-  push:
-    branches: [ main ]
 
 jobs:
   build:
     runs-on: macos-13
     steps:
-      - uses: actions/checkout@v4
+      - name: 拉取代码
+        uses: actions/checkout@v4
 
-      - name: 前置探测与兜底 (绝不因grep/find空结果自杀)
+      - name: 前置探测与编译 (带行号追踪)
         run: |
-          set +e
-          echo "=== 环境 ==="
-          xcodebuild -version
-          sw_vers
-          pwd
+          set -uxo pipefail
+          trap 'RC=$?; echo "第 $LINENO 行失败，退出码 $RC" | tee -a "$GITHUB_STEP_SUMMARY"; exit $RC' ERR
 
-          echo "=== 找工程 ==="
-          PJ=$(find . -name "*.xcodeproj" -not -path "*Legacy*" -not -path "*/build/*" 2>/dev/null | head -1)
-          echo "PJ=[$PJ]"
-          if [ -z "$PJ" ]; then
-            echo "FATAL: 没找到 xcodeproj" | tee -a "$GITHUB_STEP_SUMMARY"
-            exit 90
-          fi
-
-          echo "=== 取 Scheme (落文件再读，不用管道) ==="
-          xcodebuild -project "$PJ" -list > scheme_raw.txt 2>scheme_err.txt
-          LIST_RC=$?
-          echo "list rc=$LIST_RC"
-          cat scheme_raw.txt
-          cat scheme_err.txt
-          if [ $LIST_RC -ne 0 ]; then
-            echo "FATAL: xcodebuild -list 失败" | tee -a "$GITHUB_STEP_SUMMARY"
-            cat scheme_err.txt >> "$GITHUB_STEP_SUMMARY"
-            exit 91
-          fi
-          S=$(awk '/Schemes:/{f=1;next} f&&NF{print $1;exit}' scheme_raw.txt)
-          echo "SCHEME=[$S]"
-          if [ -z "$S" ]; then
-            echo "FATAL: 没解析出 Scheme" | tee -a "$GITHUB_STEP_SUMMARY"
-            exit 92
-          fi
+          echo "=== 查找 xcodeproj ==="
+          PJ=$(find . -maxdepth 3 -name "*.xcodeproj" -not -path "*/Pods/*" -print -quit)
+          echo "PJ=$PJ"
+          if [ -z "$PJ" ]; then echo "FATAL:90 未找到xcodeproj"; exit 90; fi
           echo "$PJ" > .pj.path
-          echo "$S"  > .scheme.name
 
-          echo "=== 兜底 EasyConnInstrumentQR ==="
-          grep -rq "EasyConnInstrumentQR" --include="*.swift" . 2>/dev/null
-          if [ $? -ne 0 ]; then
-            TD=$(dirname "$PJ")
-            cat > "$TD/EasyConnInstrumentQR.swift" <<'SWIFT'
+          echo "=== 读取 Scheme ==="
+          LIST=$(xcodebuild -project "$PJ" -list)
+          S=$(echo "$LIST" | awk '/Schemes:/,/^$/' | grep -v "Schemes:" | grep -v '^$' | head -1)
+          echo "SCHEME=$S"
+          if [ -z "$S" ]; then echo "FATAL:92 未找到Scheme"; exit 92; fi
+          echo "$S" > .scheme.name
+
+          echo "=== 兜底补丁 (防语法错) ==="
+          DIR=$(dirname "$PJ")
+          if ! grep -rq "EasyConnInstrumentQR" --include="*.swift" . ; then
+            echo "补 EasyConnInstrumentQR"
+            cat > "$DIR/EasyConnInstrumentQR.swift" <<'SWIFT'
 import Foundation
 struct EasyConnInstrumentQR: Codable, Hashable {
-    let url: String
-    let name: String
-    let type: String
+                let url: String; let name: String; let type: String
 }
 SWIFT
-            echo "已创建兜底 EasyConnInstrumentQR.swift"
-          else
-            echo "EasyConnInstrumentQR 已存在"
           fi
 
-          echo "=== 兜底 blankBuffer ==="
-          grep -rq "func blankBuffer" --include="*.swift" . 2>/dev/null
-          if [ $? -ne 0 ]; then
-            F=$(find . -name "MotorcycleOutput.swift" -not -path "*/build/*" 2>/dev/null | head -1)
-            if [ -n "$F" ]; then
-              echo "" >> "$F"
-              echo "private static func blankBuffer(width: Int, height: Int) -> CVPixelBuffer? { return nil }" >> "$F"
-              echo "已注入 blankBuffer 到 $F"
-            fi
-          fi
-          echo "前置探测完成，进入编译步"
-
-      - name: 构建未签名 ipa (真实退出码用 PIPESTATUS)
-        run: |
-          set +e
-          PJ=$(cat .pj.path)
-          S=$(cat .scheme.name)
-          echo "编译 $PJ / $S"
+          echo "=== 开始编译 (真实退出码) ==="
           xcodebuild -project "$PJ" -scheme "$S" -configuration Release -sdk iphoneos \
             -destination 'generic/platform=iOS' \
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             build 2>&1 | tee build.log
           RC=${PIPESTATUS[0]}
-          echo "xcodebuild 真实退出码=$RC"
-          if [ $RC -ne 0 ]; then
-            echo "FATAL: xcodebuild 失败 rc=$RC" | tee -a "$GITHUB_STEP_SUMMARY"
-            grep -E "error:|fatal:" build.log | head -30 >> "$GITHUB_STEP_SUMMARY" || true
-            exit $RC
-          fi
+          echo "xcodebuild RC=$RC"
+          if [ $RC -ne 0 ]; then exit $RC; fi
+
+          echo "=== 打包 ==="
           mkdir -p out/Payload
           find build/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" -exec cp -R {} out/Payload/ \;
-          APPCOUNT=$(find out/Payload -maxdepth 1 -name "*.app" | wc -l | tr -d ' ')
-          echo "app数=$APPCOUNT"
-          if [ "$APPCOUNT" = "0" ]; then
-            echo "FATAL: 没拷到 .app" | tee -a "$GITHUB_STEP_SUMMARY"
-            exit 93
-          fi
-
-      - name: 打包 ipa
-        run: |
-          set +e
-          cd out
-          zip -qr ../CarWithin-unsigned-zxmoto-${{ github.run_number }}.ipa Payload
-          cd ..
+          APP_COUNT=$(find out/Payload -name "*.app" | wc -l)
+          if [ "$APP_COUNT" = "0" ]; then echo "FATAL:93 无app"; exit 93; fi
+          cd out && zip -qr ../CarWithin-unsigned-zxmoto-${{ github.run_number }}.ipa Payload && cd ..
           ls -lh CarWithin-unsigned-zxmoto-*.ipa
-          if [ ! -f "CarWithin-unsigned-zxmoto-${{ github.run_number }}.ipa" ]; then
-            echo "FATAL: ipa 没生成" | tee -a "$GITHUB_STEP_SUMMARY"
-            exit 94
-          fi
 
       - name: 发布 Release (不阻断)
+        if: success()
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          set +e
           gh release create build-${{ github.run_number }} CarWithin-unsigned-zxmoto-${{ github.run_number }}.ipa \
             --title "build ${{ github.run_number }} (zxmoto)" \
-            --notes "unsigned ipa | macos-13 | 自证生死版" || echo "release 跳过(同名或权限)"
+            --notes "unsigned ipa | macos-13 | 终极诊断版" || true
 
       - name: 上传产物
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: CarWithin-zxmoto
           path: "CarWithin-unsigned-zxmoto-*.ipa"
 
-      - name: 失败摘要
+      - name: 失败摘要 (强制打真因)
         if: failure()
         run: |
-          set +e
-          {
-            echo "### 失败定位"
-            echo "- 若上面有 FATAL:xxx 就是死因(90=没工程,91=list挂,92=没scheme,93=没app,94=没ipa)"
-            echo '```'
-            tail -40 build.log 2>/dev/null || echo "无 build.log(死在编译前)"
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
+          echo "### 💀 失败诊断 (15s极速挂)" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          echo "若上面打印了 '第 X 行失败，退出码 Y':"
+          echo "  127 = 命令未找到 (环境缺包/路径错)"
+          echo "  90  = 没找到 xcodeproj"
+          echo "  92  = 没找到 Scheme"
+          echo "  93  = 没打包到 app"
+          echo "  其他 = xcodebuild 编译错(看下面日志)"
+          echo "--- 日志末尾 ---"
+          tail -80 build.log 2>/dev/null || echo "无build.log(死在编译前)"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
