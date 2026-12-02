@@ -5,13 +5,33 @@ on:
 
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: macos-13
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: 应用张雪 v4 补丁
-        run: python3 zhangxue_patch_v4.py
+      - name: 同步上游代码
+        run: |
+          set -e
+          curl -fsSL --retry 3 -o /tmp/up.tgz https://codeload.github.com/xmz28/CarWithin/tar.gz/bb3d1e9f1e3c3c05c1404df370ffb78dd658346e
+          rm -rf /tmp/up && mkdir -p /tmp/up
+          tar xzf /tmp/up.tgz -C /tmp/up --strip-components=1
+          for d in App Sources; do
+            if [ -d "/tmp/up/$d" ]; then
+              rm -rf "./$d"
+              cp -R "/tmp/up/$d" "./$d"
+            fi
+          done
+          cp /tmp/up/TDSCarKit.xcodeproj/project.pbxproj TDSCarKit.xcodeproj/project.pbxproj
+          echo "同步完成"
+
+      - name: Patch ZXMOTO v4
+        run: python3 .github/zhangxue_patch_v4.py
+
+      - name: Patch ZXMOTO features
+        run: python3 .github/zhangxue_features.py || true
+
+      - name: Patch ZXMOTO diag
+        run: python3 .github/zhangxue_diag.py || true
 
       - name: 兜底整形
         continue-on-error: true
@@ -22,17 +42,17 @@ jobs:
           if mo.exists():
               t = mo.read_text(encoding='utf-8')
               lines = [l for l in t.splitlines() if 'func blankBuffer' not in l]
-              block = ['    private static func blankBuffer(width: Int, height: Int) -> CVPixelBuffer? {',
-                       '        var raw: CVPixelBuffer?',
-                       '        CVPixelBufferCreate(kCFAllocatorDefault, width, height, kCVPixelFormatType_32BGRA, nil, &raw)',
-                       '        guard let made = raw else { return nil }',
-                       '        CVPixelBufferLockBaseAddress(made, [])',
-                       '        if let base = CVPixelBufferGetBaseAddress(made) { memset(base, 0, CVPixelBufferGetDataSize(made)) }',
-                       '        CVPixelBufferUnlockBaseAddress(made, [])',
-                       '        return made',
-                       '    }']
               idx = next((i for i,l in enumerate(lines) if 'class MotorcycleOutput' in l), None)
-              if idx: lines.insert(idx+1, '\n'.join(block))
+              if idx is not None:
+                  lines.insert(idx+1, '''    private static func blankBuffer(width: Int, height: Int) -> CVPixelBuffer? {
+              var raw: CVPixelBuffer?
+              CVPixelBufferCreate(kCFAllocatorDefault, width, height, kCVPixelFormatType_32BGRA, nil, &raw)
+              guard let made = raw else { return nil }
+              CVPixelBufferLockBaseAddress(made, [])
+              if let base = CVPixelBufferGetBaseAddress(made) { memset(base, 0, CVPixelBufferGetDataSize(made)) }
+              CVPixelBufferUnlockBaseAddress(made, [])
+              return made
+          }''')
               mo.write_text('\n'.join(lines), encoding='utf-8')
               print('blankBuffer 归位完成')
           PYEOF
@@ -57,7 +77,7 @@ jobs:
         run: |
           gh release create build-${{ github.run_number }} CarWithin-unsigned-zxmoto-${{ github.run_number }}.ipa \
             --title "build ${{ github.run_number }} (zxmoto)" \
-            --notes "unsigned ipa | 张雪 v4 补丁"
+            --notes "unsigned ipa | 张雪 v4 补丁 | macos-13"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
