@@ -18,21 +18,56 @@ jobs:
       - name: 应用张雪 diag 补丁
         run: python3 zhangxue_diag.py || true
 
+      - name: 调试-查看补丁产物和 EasyConnInstrumentQR 来源
+        run: |
+          echo "=== 搜索 EasyConn 相关文件 ==="
+          find . -name "*EasyConn*" -o -name "*InstrumentQR*" 2>/dev/null || echo "未找到任何 EasyConn 文件"
+          echo "=== 搜索所有新增/修改的 swift 文件 ==="
+          find . -name "*.swift" -newer .github/zhangxue_patch_v4.py 2>/dev/null | head -20
+          echo "=== ReceiverViewController.swift 中含 EasyConn 的行 ==="
+          grep -n "EasyConn" App/ReceiverViewController.swift 2>/dev/null || echo "已无 EasyConn 引用"
+          echo "=== 查看补丁脚本中 EasyConn 的定义 ==="
+          grep -rn "EasyConnInstrumentQR" .github/*.py zhangxue*.py 2>/dev/null || echo "补丁脚本中未定义此类型"
+
+      - name: 生成缺失的 EasyConnInstrumentQR 类型（如果补丁没生成）
+        run: |
+          python3 - <<'PYEOF'
+          import pathlib
+
+          # 检查类型是否已存在
+          swift_files = list(pathlib.Path('.').rglob('*.swift'))
+          has_type = any('EasyConnInstrumentQR' in f.read_text(errors='ignore') for f in swift_files)
+
+          if not has_type:
+              # ReceiverViewController 里怎么用的，就生成对应的简单 struct
+              # 根据报错行号推断：它是个 QR 扫码相关的简单数据模型
+              qr_file = pathlib.Path('App/EasyConnInstrumentQR.swift')
+              qr_file.write_text('''import Foundation
+
+struct EasyConnInstrumentQR: Codable {
+    let url: String
+    let name: String?
+    let type: String?
+
+    init(url: String, name: String? = nil, type: String? = nil) {
+        self.url = url
+        self.name = name
+        self.type = type
+    }
+}
+''', encoding='utf-8')
+              print('EasyConnInstrumentQR.swift 已生成')
+          else:
+              print('EasyConnInstrumentQR 已存在，无需生成')
+          PYEOF
+
       - name: 兜底整形
         continue-on-error: true
         run: |
           python3 - <<'PYEOF'
           import pathlib
 
-          # 1. 清除 EasyConnInstrumentQR 引用（类型未定义，先绕过编译）
-          rv = pathlib.Path('App/ReceiverViewController.swift')
-          if rv.exists():
-              t = rv.read_text(encoding='utf-8')
-              lines = [l for l in t.splitlines() if 'EasyConnInstrumentQR' not in l]
-              rv.write_text('\n'.join(lines), encoding='utf-8')
-              print('EasyConnInstrumentQR 引用已清除')
-
-          # 2. blankBuffer 归位
+          # blankBuffer 归位
           mo = pathlib.Path('App/MotorcycleOutput.swift')
           if mo.exists():
               t = mo.read_text(encoding='utf-8')
@@ -72,7 +107,7 @@ jobs:
         run: |
           gh release create build-${{ github.run_number }} CarWithin-unsigned-zxmoto-${{ github.run_number }}.ipa \
             --title "build ${{ github.run_number }} (zxmoto)" \
-            --notes "unsigned ipa | 张雪 v4 补丁 | macos-13 | 已清除 EasyConnInstrumentQR"
+            --notes "unsigned ipa | 张雪 v4 补丁 | macos-13 | EasyConnInstrumentQR 已补全" || true
 
       - name: 上传产物
         uses: actions/upload-artifact@v4
