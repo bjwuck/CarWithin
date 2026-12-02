@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: 环境准备 & 兜底补丁
+      - name: 环境准备 & 兜底补丁 (无Python依赖)
         run: |
           set -eo pipefail
           echo "=== 环境 ==="
@@ -19,16 +19,16 @@ jobs:
           sw_vers
 
           echo "=== 搜索工程 ==="
-          PJ=$(find . -name "*.xcodeproj" -not -path "*Legacy*" | head -1)
-          echo "工程: $PJ"
+          PJ=$(find . -name "*.xcodeproj" -not -path "*Legacy*" -not -path "*/build/*" | head -1)
+          echo "找到工程: $PJ"
+          if [ -z "$PJ" ]; then echo "错误: 未找到 xcodeproj"; exit 1; fi
           
           echo "=== 兜底: 确保 EasyConnInstrumentQR 存在 ==="
           if ! grep -rq "EasyConnInstrumentQR" --include="*.swift" . ; then
-            echo "未找到 EasyConnInstrumentQR，创建兜底文件"
+            echo "未找到，创建兜底"
             TARGET_DIR=$(dirname "$PJ")
             cat > "$TARGET_DIR/EasyConnInstrumentQR.swift" <<'SWIFT'
 import Foundation
-
 struct EasyConnInstrumentQR: Codable, Hashable {
     let url: String
     let name: String
@@ -36,25 +36,38 @@ struct EasyConnInstrumentQR: Codable, Hashable {
 }
 SWIFT
           else
-            echo "已存在 EasyConnInstrumentQR，跳过"
+            echo "已存在，跳过"
           fi
 
           echo "=== 兜底: 确保 blankBuffer 存在 ==="
           if ! grep -rq "func blankBuffer" --include="*.swift" . ; then
-            echo "未找到 blankBuffer，注入到 MotorcycleOutput"
-            FILE=$(find . -name "MotorcycleOutput.swift" | head -1)
-            if [ -n "$FILE" ]; then
-              echo "" >> "$FILE"
-              echo "/* 兜底注入 */ private static func blankBuffer(width: Int, height: Int) -> CVPixelBuffer? { return nil }" >> "$FILE"
-            fi
+             FILE=$(find . -name "MotorcycleOutput.swift" -not -path "*/build/*" | head -1)
+             if [ -n "$FILE" ]; then
+               echo "" >> "$FILE"
+               echo "/* 兜底 */ private static func blankBuffer(width: Int, height: Int) -> CVPixelBuffer? { return nil }" >> "$FILE"
+             fi
           fi
 
-      - name: 构建未签名 ipa
+      - name: 构建未签名 ipa (原生取Scheme)
         run: |
           set -eo pipefail
-          PJ=$(find . -name "*.xcodeproj" -not -path "*Legacy*" | head -1)
-          S=$(xcodebuild -project "$PJ" -list -json | python3 -c 'import sys,json;d=json.load(sys.stdin);p=d.get("project",{});print((p.get("schemes") or [])[0])')
-          xcodebuild -project "$PJ" -scheme "$S" -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build 2>&1 | tee build.log
+          PJ=$(find . -name "*.xcodeproj" -not -path "*Legacy*" -not -path "*/build/*" | head -1)
+          
+          echo "=== 获取 Scheme (原生) ==="
+          LIST_OUTPUT=$(xcodebuild -project "$PJ" -list)
+          echo "$LIST_OUTPUT"
+          S=$(echo "$LIST_OUTPUT" | awk '/Schemes:/,/^$/ {if($1!="Schemes:" && $1!="") print $1}' | head -1)
+          if [ -z "$S" ]; then echo "错误: 未找到 Scheme"; exit 1; fi
+          echo "使用 Scheme: $S"
+
+          echo "=== 开始 xcodebuild ==="
+          xcodebuild -project "$PJ" -scheme "$S" -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build 2>&1 | tee build.log
+          
+          echo "=== 打包 App ==="
           mkdir -p out/Payload
           find build/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" -exec cp -R {} out/Payload/ \;
 
@@ -69,7 +82,7 @@ SWIFT
         run: |
           gh release create build-${{ github.run_number }} CarWithin-unsigned-zxmoto-${{ github.run_number }}.ipa \
             --title "build ${{ github.run_number }} (zxmoto)" \
-            --notes "unsigned ipa | 张雪 v4 | macos-13 | 兜底补丁已修复" || true
+            --notes "unsigned ipa | 张雪 v4 | macos-13 | 终极兜底(无py)" || true
 
       - name: 上传产物
         uses: actions/upload-artifact@v4
@@ -80,4 +93,13 @@ SWIFT
       - name: 失败摘要
         if: failure()
         run: |
-          { echo '```'; grep -E "error:|fatal|Traceback" build.log | head -30 || echo "无 build.log (失败在 xcodebuild 前)"; echo '```'; tail -30 build.log || true; } >> "$GITHUB_STEP_SUMMARY"
+          { 
+            echo '### 崩溃前日志末尾'
+            echo '```'
+            tail -50 build.log 2>/dev/null || echo "无 build.log (失败在 xcodebuild 前)"
+            echo '```'
+            echo '### 关键错误抓取'
+            echo '```'
+            grep -E "错误:|error:|fatal|Traceback|未找到" build.log 2>/dev/null | head -30 || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
