@@ -1,44 +1,46 @@
-run 60 failed
+run 67 failed
 --- error lines ---
-/Users/runner/work/CarWithin/CarWithin/App/MotorcycleOutput.swift:123:54: error: type 'MotorcycleOutput' has no member 'blankBuffer'
+/Users/runner/work/CarWithin/CarWithin/App/ReceiverViewController.swift:2915:42: error: cannot find type 'EasyConnInstrumentQR' in scope
+/Users/runner/work/CarWithin/CarWithin/App/ReceiverViewController.swift:4325:29: error: cannot find type 'EasyConnInstrumentQR' in scope
+/Users/runner/work/CarWithin/CarWithin/App/ReceiverViewController.swift:4321:26: error: cannot find type 'EasyConnInstrumentQR' in scope
 --- tail ---
-SwiftCompile normal arm64 /Users/runner/work/CarWithin/CarWithin/App/TailingH264Decoder.swift (in target 'TDSCarKit' from project 'TDSCarKit')
     cd /Users/runner/work/CarWithin/CarWithin
     
 
-SwiftCompile normal arm64 /Users/runner/work/CarWithin/CarWithin/App/TailingIdentity.swift (in target 'TDSCarKit' from project 'TDSCarKit')
+SwiftCompile normal arm64 /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/ScreenStream.swift (in target 'TDSCarKit' from project 'TDSCarKit')
     cd /Users/runner/work/CarWithin/CarWithin
     
 
-SwiftCompile normal arm64 /Users/runner/work/CarWithin/CarWithin/App/TailingNS150LAIdentity.swift (in target 'TDSCarKit' from project 'TDSCarKit')
+SwiftCompile normal arm64 /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/V2Crypto.swift (in target 'TDSCarKit' from project 'TDSCarKit')
     cd /Users/runner/work/CarWithin/CarWithin
     
 
-SwiftCompile normal arm64 /Users/runner/work/CarWithin/CarWithin/App/TailingOutput.swift (in target 'TDSCarKit' from project 'TDSCarKit')
+SwiftCompile normal arm64 /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/VehicleAuthenticationAttempts.swift (in target 'TDSCarKit' from project 'TDSCarKit')
     cd /Users/runner/work/CarWithin/CarWithin
     
 
-SwiftCompile normal arm64 /Users/runner/work/CarWithin/CarWithin/App/TailingProtocol.swift (in target 'TDSCarKit' from project 'TDSCarKit')
+SwiftCompile normal arm64 /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/VehicleBLEFrame.swift (in target 'TDSCarKit' from project 'TDSCarKit')
     cd /Users/runner/work/CarWithin/CarWithin
     
 
-SwiftCompile normal arm64 /Users/runner/work/CarWithin/CarWithin/App/TailingSocket.swift (in target 'TDSCarKit' from project 'TDSCarKit')
+SwiftCompile normal arm64 /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/VehicleNavigationPolicy.swift (in target 'TDSCarKit' from project 'TDSCarKit')
     cd /Users/runner/work/CarWithin/CarWithin
     
 
-SwiftCompile normal arm64 /Users/runner/work/CarWithin/CarWithin/App/ThinkerRideBLE.swift (in target 'TDSCarKit' from project 'TDSCarKit')
+SwiftCompile normal arm64 /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/Vendor/BigInt/Addition.swift (in target 'TDSCarKit' from project 'TDSCarKit')
     cd /Users/runner/work/CarWithin/CarWithin
     
 
-SwiftCompile normal arm64 /Users/runner/work/CarWithin/CarWithin/App/ThinkerRideConnection.swift (in target 'TDSCarKit' from project 'TDSCarKit')
-    cd /Users/runner/work/CarWithin/CarWithin
-    
+SwiftCompile normal arm64 Compiling\ ThinkerRideProtocol.swift,\ VideoOutputServer.swift,\ WiFiPresetStore.swift,\ YunmoConnection.swift,\ YunmoProtocol.swift,\ Zeeho62Legacy.swift,\ Zeeho62MediaSize.swift,\ ZeehoOutput.swift,\ ZxMotoH264Decoder.swift,\ ZxMotoOutput.swift,\ ZxMotoSocket.swift,\ ZxMotoSocketError.swift,\ ANTBMSCardConfiguration.swift,\ ANTBMSProtocol.swift,\ ANTBMSRideRecords.swift,\ ANTBMSSessionStatistics.swift,\ AccessoryIdentity.swift,\ AccessoryMessages.swift,\ Advertisement.swift,\ AnnexB.swift,\ AudioStream.swift,\ BLEFrame.swift,\ BMSDL.swift,\ BMSExperience.swift /Users/runner/work/CarWithin/CarWithin/App/ThinkerRideProtocol.swift /Users/runner/work/CarWithin/CarWithin/App/VideoOutputServer.swift /Users/runner/work/CarWithin/CarWithin/App/WiFiPresetStore.swift /Users/runner/work/CarWithin/CarWithin/App/YunmoConnection.swift /Users/runner/work/CarWithin/CarWithin/App/YunmoProtocol.swift /Users/runner/work/CarWithin/CarWithin/App/Zeeho62Legacy.swift /Users/runner/work/CarWithin/CarWithin/App/Zeeho62MediaSize.swift /Users/runner/work/CarWithin/CarWithin/App/ZeehoOutput.swift /Users/runner/work/CarWithin/CarWithin/App/ZxMotoH264Decoder.swift /Users/runner/work/CarWithin/CarWithin/App/ZxMotoOutput.swift /Users/runner/work/CarWithin/CarWithin/App/ZxMotoSocket.swift /Users/runner/work/CarWithin/CarWithin/App/ZxMotoSocketError.swift /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/ANTBMSCardConfiguration.swift /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/ANTBMSProtocol.swift /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/ANTBMSRideRecords.swift /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/ANTBMSSessionStatistics.swift /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/AccessoryIdentity.swift /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/AccessoryMessages.swift /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/Advertisement.swift /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/AnnexB.swift /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/AudioStream.swift /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/BLEFrame.swift /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/BMSDL.swift /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/BMSExperience.swift (in target 'TDSCarKit' from project 'TDSCarKit')
+Command SwiftCompile failed with a nonzero exit code
 
+note: Disabling previews because SWIFT_VERSION is set and SWIFT_OPTIMIZATION_LEVEL=-O, expected -Onone (in target 'TDSCarKit' from project 'TDSCarKit')
 ** BUILD FAILED **
 
 
 The following build commands failed:
-	SwiftCompile normal arm64 Compiling\ CarPlayInfo.swift,\ CarPlayMediaSession.swift,\ CarPlayPictureInPicture.swift,\ CarScreenStore.swift,\ CfmotoOutput.swift,\ DisplayViewArea.swift,\ EasyConnDiscovery.swift,\ EryaConnection.swift,\ EryaProtocol.swift,\ FragmentedMP4.swift,\ H264Surface.swift,\ HTTPSConfiguration.swift,\ InstrumentVideoCanvas.swift,\ LocalDiagnosticLog.swift,\ LocalTLSIdentity.swift,\ MediaSockets.swift,\ MotorcycleOutput.swift,\ MotorcycleProfile.swift,\ NativeReceiver.swift,\ NinebotH264Encoder.swift,\ NinebotKCPVideo.swift,\ NinebotOutput.swift,\ NinebotProtocol.swift,\ NinebotUDPSocket.swift /Users/runner/work/CarWithin/CarWithin/App/CarPlayInfo.swift /Users/runner/work/CarWithin/CarWithin/App/CarPlayMediaSession.swift /Users/runner/work/CarWithin/CarWithin/App/CarPlayPictureInPicture.swift /Users/runner/work/CarWithin/CarWithin/App/CarScreenStore.swift /Users/runner/work/CarWithin/CarWithin/App/CfmotoOutput.swift /Users/runner/work/CarWithin/CarWithin/App/DisplayViewArea.swift /Users/runner/work/CarWithin/CarWithin/App/EasyConnDiscovery.swift /Users/runner/work/CarWithin/CarWithin/App/EryaConnection.swift /Users/runner/work/CarWithin/CarWithin/App/EryaProtocol.swift /Users/runner/work/CarWithin/CarWithin/App/FragmentedMP4.swift /Users/runner/work/CarWithin/CarWithin/App/H264Surface.swift /Users/runner/work/CarWithin/CarWithin/App/HTTPSConfiguration.swift /Users/runner/work/CarWithin/CarWithin/App/InstrumentVideoCanvas.swift /Users/runner/work/CarWithin/CarWithin/App/LocalDiagnosticLog.swift /Users/runner/work/CarWithin/CarWithin/App/LocalTLSIdentity.swift /Users/runner/work/CarWithin/CarWithin/App/MediaSockets.swift /Users/runner/work/CarWithin/CarWithin/App/MotorcycleOutput.swift /Users/runner/work/CarWithin/CarWithin/App/MotorcycleProfile.swift /Users/runner/work/CarWithin/CarWithin/App/NativeReceiver.swift /Users/runner/work/CarWithin/CarWithin/App/NinebotH264Encoder.swift /Users/runner/work/CarWithin/CarWithin/App/NinebotKCPVideo.swift /Users/runner/work/CarWithin/CarWithin/App/NinebotOutput.swift /Users/runner/work/CarWithin/CarWithin/App/NinebotProtocol.swift /Users/runner/work/CarWithin/CarWithin/App/NinebotUDPSocket.swift (in target 'TDSCarKit' from project 'TDSCarKit')
-	SwiftCompile normal arm64 /Users/runner/work/CarWithin/CarWithin/App/MotorcycleOutput.swift (in target 'TDSCarKit' from project 'TDSCarKit')
+	SwiftEmitModule normal arm64 Emitting\ module\ for\ TDSCarKit (in target 'TDSCarKit' from project 'TDSCarKit')
+	EmitSwiftModule normal arm64 (in target 'TDSCarKit' from project 'TDSCarKit')
+	SwiftCompile normal arm64 Compiling\ ThinkerRideProtocol.swift,\ VideoOutputServer.swift,\ WiFiPresetStore.swift,\ YunmoConnection.swift,\ YunmoProtocol.swift,\ Zeeho62Legacy.swift,\ Zeeho62MediaSize.swift,\ ZeehoOutput.swift,\ ZxMotoH264Decoder.swift,\ ZxMotoOutput.swift,\ ZxMotoSocket.swift,\ ZxMotoSocketError.swift,\ ANTBMSCardConfiguration.swift,\ ANTBMSProtocol.swift,\ ANTBMSRideRecords.swift,\ ANTBMSSessionStatistics.swift,\ AccessoryIdentity.swift,\ AccessoryMessages.swift,\ Advertisement.swift,\ AnnexB.swift,\ AudioStream.swift,\ BLEFrame.swift,\ BMSDL.swift,\ BMSExperience.swift /Users/runner/work/CarWithin/CarWithin/App/ThinkerRideProtocol.swift /Users/runner/work/CarWithin/CarWithin/App/VideoOutputServer.swift /Users/runner/work/CarWithin/CarWithin/App/WiFiPresetStore.swift /Users/runner/work/CarWithin/CarWithin/App/YunmoConnection.swift /Users/runner/work/CarWithin/CarWithin/App/YunmoProtocol.swift /Users/runner/work/CarWithin/CarWithin/App/Zeeho62Legacy.swift /Users/runner/work/CarWithin/CarWithin/App/Zeeho62MediaSize.swift /Users/runner/work/CarWithin/CarWithin/App/ZeehoOutput.swift /Users/runner/work/CarWithin/CarWithin/App/ZxMotoH264Decoder.swift /Users/runner/work/CarWithin/CarWithin/App/ZxMotoOutput.swift /Users/runner/work/CarWithin/CarWithin/App/ZxMotoSocket.swift /Users/runner/work/CarWithin/CarWithin/App/ZxMotoSocketError.swift /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/ANTBMSCardConfiguration.swift /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/ANTBMSProtocol.swift /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/ANTBMSRideRecords.swift /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/ANTBMSSessionStatistics.swift /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/AccessoryIdentity.swift /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/AccessoryMessages.swift /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/Advertisement.swift /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/AnnexB.swift /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/AudioStream.swift /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/BLEFrame.swift /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/BMSDL.swift /Users/runner/work/CarWithin/CarWithin/Sources/TDSCarKitCore/BMSExperience.swift (in target 'TDSCarKit' from project 'TDSCarKit')
 	Building project TDSCarKit with scheme TDSCarKit and configuration Release
-(3 failures)
+(4 failures)
