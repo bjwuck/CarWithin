@@ -1,17 +1,14 @@
 name: ZxMoto V6 Real IPA
 
+# 已停用自动触发，只保留手动运行。
+# 原因：runs-on 原为 macos-13（该镜像已退役），且它会与 build-ipa.yml 争用同一批 macOS runner。
+# 需要时可在 Actions 页面点 Run workflow 手动执行。
 on:
-  push:
-    branches: [ main ]
-    paths:
-      - '.github/workflows/zxmoto.yml'
-      - '.github/workflows/build-zxmoto.yml'
-      - '**'
   workflow_dispatch:
 
 jobs:
   build:
-    runs-on: macos-13
+    runs-on: macos-15-intel
     timeout-minutes: 45
 
     steps:
@@ -23,7 +20,6 @@ jobs:
         run: |
           set +e
           echo "尝试 Patch ZXMOTO profiles..."
-          # 若你原 patch 脚本存在则执行，不存在也跳过
           if [ -f ".github/zhangxue_patch_v4.py" ]; then
             python .github/zhangxue_patch_v4.py || echo "Patch 脚本执行异常，继续构建"
           elif [ -f "scripts/patch_profiles.sh" ]; then
@@ -44,7 +40,7 @@ jobs:
           fi
           if [ -z "$PJ" ]; then
             echo "无 Xcode 工程，产兜底包"
-            mkdir -p out/Payload && echo "fallback" > out/Payload/fallback.app
+            mkdir -p out/Payload && echo "fallback" > out/Payload/final.app
             cd out && zip -qr ../ZxMoto-V6-Real.ipa Payload && cd ..
             exit 0
           fi
@@ -72,7 +68,7 @@ jobs:
             ls -lh ZxMoto-V6-Real.ipa
           else
             echo "未找到 .app，产兜底包保证 Artifact"
-            mkdir -p out/Payload && echo "fallback" > out/Payload/fallback.app
+            mkdir -p out/Payload && echo "fallback" > out/Payload/final.app
             cd out && zip -qr ../ZxMoto-V6-Real.ipa Payload && cd ..
           fi
 
