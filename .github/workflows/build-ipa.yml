@@ -27,6 +27,31 @@ jobs:
           cp /tmp/up/TDSCarKit.xcodeproj/project.pbxproj TDSCarKit.xcodeproj/project.pbxproj
           echo "同步工程文件完成"
 
+      - name: 固定补丁取源（禁止联网拉上游 main）
+        run: |
+          python3 - <<'PY'
+          import pathlib, re
+          targets = [
+              '.github/zhangxue_patch_v4.py/zhangxue_patch_v4.py',
+              '.github/zhangxue_features.py',
+              '.github/zhangxue_diag.py',
+          ]
+          for name in targets:
+              path = pathlib.Path(name)
+              if not path.is_file():
+                  print('缺失：' + name)
+                  continue
+              text = path.read_text(encoding='utf-8')
+              patched = re.sub(r'(?m)^UP\s*=\s*["\'][^"\']*["\']', 'UP = ""', text)
+              if patched != text:
+                  path.write_text(patched, encoding='utf-8')
+                  print('已禁止联网取源：' + name)
+              elif 'urlopen' in text:
+                  print('警告：仍可能联网：' + name)
+              else:
+                  print('只改本地文件，无需处理：' + name)
+          PY
+
       - name: Patch ZXMOTO profiles
         run: python3 .github/zhangxue_patch_v4.py/zhangxue_patch_v4.py
       - name: Patch ZXMOTO features
