@@ -217,83 +217,117 @@ jobs:
 
           root = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else ".")
           vc = root / "App" / "ReceiverViewController.swift"
-          text = vc.read_text(encoding="utf-8")
-
-          EDITS = [
-              ("预览左右留白收窄",
-               'let preferredWidth = stack.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor, constant: -48)',
-               'let preferredWidth = stack.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor, constant: -20)'),
-              ("预览宽度上限同步",
-               'preferredWidth, stack.widthAnchor.constraint(lessThanOrEqualTo: scroll.frameLayoutGuide.widthAnchor, constant: -48),',
-               'preferredWidth, stack.widthAnchor.constraint(lessThanOrEqualTo: scroll.frameLayoutGuide.widthAnchor, constant: -20),'),
-              ("全屏方向：手机同样受控",
-               '''    override var supportedInterfaceOrientations: UIInterfaceOrientationMask {
-                      guard fullscreenContainer != nil, UIDevice.current.userInterfaceIdiom == .pad else { return .all }
-                      return orientationControl.selectedSegmentIndex == 1 ? .portrait : .landscape
-                  }''',
-               '''    override var supportedInterfaceOrientations: UIInterfaceOrientationMask {
-                      guard fullscreenContainer != nil else { return .portrait }
-                      return orientationControl.selectedSegmentIndex == 1 ? .portrait : .landscape
-                  }'''),
-              ("进入全屏旋转到横屏",
-               '''        if UIDevice.current.userInterfaceIdiom == .pad {
-                          setNeedsUpdateOfSupportedInterfaceOrientations()
-                          view.window?.windowScene?.requestGeometryUpdate(.iOS(interfaceOrientations: supportedInterfaceOrientations)) { [weak self] _ in
-                              self?.log(CWL("请把 iPad 旋转到所选方向以获得全屏画面"))
-                          }
-                      }''',
-               '''        setNeedsUpdateOfSupportedInterfaceOrientations()
-                  view.window?.windowScene?.requestGeometryUpdate(.iOS(interfaceOrientations: supportedInterfaceOrientations)) { [weak self] _ in
-                      self?.log(CWL("未能自动旋转，请手动转动手机"))
-                  }'''),
-              ("退出全屏转回竖屏",
-               '''            navigationController?.setNavigationBarHidden(false, animated: false)
-                          setNeedsUpdateOfSupportedInterfaceOrientations()''',
-               '''            navigationController?.setNavigationBarHidden(false, animated: false)
-                          setNeedsUpdateOfSupportedInterfaceOrientations()
-                          view.window?.windowScene?.requestGeometryUpdate(.iOS(interfaceOrientations: .portrait)) { _ in }'''),
-              ("菜单名去 H.264 与年份（25）",
-               'case .zxmoto25: return CWL("张雪 500RR 25款 · H.264")',
-               'case .zxmoto25: return CWL("张雪 500RR")'),
-              ("菜单名去 H.264 与年份（26）",
-               'case .zxmoto26: return CWL("张雪 500RR 26款 · H.264")',
-               'case .zxmoto26: return CWL("张雪 500RR")'),
-              ("输出列表隐藏 25 款",
-               '            .zxmoto26, .zxmoto25,',
-               '            .zxmoto26,'),
-              ("输出列表隐藏旧协议 500RR",
-               '            .zhangxue500F, .zhangxue500RR, .zhangxue820RR,',
-               '            .zhangxue500F, .zhangxue820RR,'),
-              ("张雪分组同步",
-               '(CWL("张雪"), [.zxmoto26, .zxmoto25, .zhangxue500F, .zhangxue500RR, .zhangxue820RR]),',
-               '(CWL("张雪"), [.zxmoto26, .zhangxue500F, .zhangxue820RR]),'),
-              ("移除电池与 BMS 设置入口",
-               '''                SettingsSection("电池", [
-                              .page("电池与 BMS", icon: ("battery.100", .systemGreen)) { [unowned self] in self.antBMS.settingsPage() }
-                          ]),
-          ''',
-               ''),
-          ]
+          lines = vc.read_text(encoding="utf-8").split("\n")
 
           fail = []
-          for name, old, new in EDITS:
-              hits = text.count(old)
-              if hits != 1:
-                  fail.append("FAIL  %s：锚点命中 %d 次" % (name, hits))
-                  continue
-              text = text.replace(old, new, 1)
-              print("PASS  %s" % name)
+
+
+          def find_block(old):
+              olds = [l.strip() for l in old.strip("\n").split("\n")]
+              n = len(olds)
+              hits = [i for i in range(len(lines) - n + 1)
+                      if all(lines[i + j].strip() == olds[j] for j in range(n))]
+              return (hits[0], n) if len(hits) == 1 else (None, len(hits))
+
+
+          def edit(old, new, tag):
+              global lines
+              start, info = find_block(old)
+              if start is None:
+                  fail.append("%s：命中 %d 次" % (tag, info))
+                  print("FAIL  %s" % tag)
+                  return
+              base = len(lines[start]) - len(lines[start].lstrip())
+              body = [] if not new.strip() else [
+                  (" " * base + l) if l.strip() else ""
+                  for l in new.strip("\n").split("\n")
+              ]
+              lines[start:start + info] = body
+              print("PASS  %s" % tag)
+
+
+          edit(
+              'let preferredWidth = stack.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor, constant: -48)',
+              'let preferredWidth = stack.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor, constant: -20)',
+              "预览左右留白 24 -> 10")
+
+          edit(
+              'preferredWidth, stack.widthAnchor.constraint(lessThanOrEqualTo: scroll.frameLayoutGuide.widthAnchor, constant: -48),',
+              'preferredWidth, stack.widthAnchor.constraint(lessThanOrEqualTo: scroll.frameLayoutGuide.widthAnchor, constant: -20),',
+              "预览宽度上限同步")
+
+          edit(
+              """override var supportedInterfaceOrientations: UIInterfaceOrientationMask {
+              guard fullscreenContainer != nil, UIDevice.current.userInterfaceIdiom == .pad else { return .all }
+              return orientationControl.selectedSegmentIndex == 1 ? .portrait : .landscape
+          }""",
+              """override var supportedInterfaceOrientations: UIInterfaceOrientationMask {
+              guard fullscreenContainer != nil else { return .portrait }
+              return orientationControl.selectedSegmentIndex == 1 ? .portrait : .landscape
+          }""",
+              "全屏方向：手机同样受控")
+
+          edit(
+              """if UIDevice.current.userInterfaceIdiom == .pad {
+              setNeedsUpdateOfSupportedInterfaceOrientations()
+              view.window?.windowScene?.requestGeometryUpdate(.iOS(interfaceOrientations: supportedInterfaceOrientations)) { [weak self] _ in
+                  self?.log(CWL("请把 iPad 旋转到所选方向以获得全屏画面"))
+              }
+          }""",
+              """setNeedsUpdateOfSupportedInterfaceOrientations()
+          view.window?.windowScene?.requestGeometryUpdate(.iOS(interfaceOrientations: supportedInterfaceOrientations)) { [weak self] _ in
+              self?.log(CWL("未能自动旋转，请手动转动手机"))
+          }""",
+              "进入全屏旋转到横屏")
+
+          edit(
+              """navigationController?.setNavigationBarHidden(false, animated: false)
+          setNeedsUpdateOfSupportedInterfaceOrientations()""",
+              """navigationController?.setNavigationBarHidden(false, animated: false)
+          setNeedsUpdateOfSupportedInterfaceOrientations()
+          view.window?.windowScene?.requestGeometryUpdate(.iOS(interfaceOrientations: .portrait)) { _ in }""",
+              "退出全屏转回竖屏")
+
+          edit(
+              'case .zxmoto25: return CWL("张雪 500RR 25款 · H.264")',
+              'case .zxmoto25: return CWL("张雪 500RR")',
+              "菜单名去 H.264 与年份（25）")
+
+          edit(
+              'case .zxmoto26: return CWL("张雪 500RR 26款 · H.264")',
+              'case .zxmoto26: return CWL("张雪 500RR")',
+              "菜单名去 H.264 与年份（26）")
+
+          edit(
+              '.zxmoto26, .zxmoto25,',
+              '.zxmoto26,',
+              "输出列表隐藏 25 款")
+
+          edit(
+              '.zhangxue500F, .zhangxue500RR, .zhangxue820RR,',
+              '.zhangxue500F, .zhangxue820RR,',
+              "输出列表隐藏旧协议 500RR")
+
+          edit(
+              """(CWL("张雪"), [.zxmoto26, .zxmoto25, .zhangxue500F, .zhangxue500RR, .zhangxue820RR]),""",
+              """(CWL("张雪"), [.zxmoto26, .zhangxue500F, .zhangxue820RR]),""",
+              "张雪分组同步")
+
+          edit(
+              """SettingsSection("电池", [
+              .page("电池与 BMS", icon: ("battery.100", .systemGreen)) { [unowned self] in self.antBMS.settingsPage() }
+          ]),""",
+              "",
+              "移除电池与 BMS 设置入口")
 
           if fail:
-              for line in fail:
-                  print(line)
+              print("\n未命中：" + "；".join(fail))
               sys.exit(1)
 
+          text = "\n".join(lines)
           vc.write_text(text, encoding="utf-8")
 
-          # 结构自检
-          pairs = [("{", "}"), ("(", ")"), ("[", "]")]
-          for a, b in pairs:
+          for a, b in [("{", "}"), ("(", ")"), ("[", "]")]:
               print("braces %s%s = %d" % (a, b, text.count(a) - text.count(b)))
 
           for probe in ['guard fullscreenContainer != nil else { return .portrait }',
@@ -301,7 +335,6 @@ jobs:
                         'case .zxmoto26: return CWL("张雪 500RR")',
                         '(CWL("张雪"), [.zxmoto26, .zhangxue500F, .zhangxue820RR]),']:
               assert probe in text, probe
-
           assert "电池与 BMS" not in text, "BMS 入口仍在"
           print("全部通过")
           PYEOF
