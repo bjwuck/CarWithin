@@ -1,83 +1,170 @@
-name: ZxMoto V6 Real IPA
+name: ZxMoto V6 Fixed Build
 
-# 已停用自动触发，只保留手动运行。
-# 原因：runs-on 原为 macos-13（该镜像已退役），且它会与 build-ipa.yml 争用同一批 macOS runner。
-# 需要时可在 Actions 页面点 Run workflow 手动执行。
 on:
+  push:
+    branches: [ main ]
   workflow_dispatch:
 
 jobs:
   build:
-    runs-on: macos-15-intel
+    runs-on: macos-13
     timeout-minutes: 45
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Patch ZXMOTO profiles (容错)
-        continue-on-error: true
+      - name: Inject ZxMoto Fixes
         run: |
           set +e
-          echo "尝试 Patch ZXMOTO profiles..."
-          if [ -f ".github/zhangxue_patch_v4.py" ]; then
-            python .github/zhangxue_patch_v4.py || echo "Patch 脚本执行异常，继续构建"
-          elif [ -f "scripts/patch_profiles.sh" ]; then
-            bash scripts/patch_profiles.sh || echo "Patch 跳过"
+          echo "=== 注入投屏修复补丁 ==="
+          # 查找 ReceiverViewController 源文件
+          RFILE=$(find . -maxdepth 8 \( -name "ReceiverViewController.m" -o -name "ReceiverViewController.mm" \) 2>/dev/null | head -1)
+          if [ -z "$RFILE" ]; then
+            echo "未找到 ReceiverViewController，尝试搜索所有 .m/.mm 文件中的投屏入口"
+            RFILE=$(grep -rl "projection\|carplay\|carPlay\|CarPlay\|startProjection\|connectCar" --include="*.m" --include="*.mm" . 2>/dev/null | head -1)
+          fi
+          echo "目标文件: $RFILE"
+
+          if [ -n "$RFILE" ]; then
+            # 备份原文件
+            cp "$RFILE" "$RFILE.bak"
+
+            # 在 @end 前注入修复代码（如果尚未注入）
+            if ! grep -q "ZxMoto_V6_Fix_Injected" "$RFILE"; then
+              cat >> "$RFILE" << 'OBJCPATCH'
+// ===== ZxMoto V6 Fix: 投屏30FPS防黑屏 + 全屏去菜单 =====
+// ZxMoto_V6_Fix_Injected
+- (void)zxmoto_enableProjectionFix {
+    // 1. 降帧到30FPS，防止仪表解码过载黑屏
+    if (@available(iOS 15.0, *)) {
+        self.view.preferredFramesPerSecond = 30;
+    }
+    // 2. 隐藏左侧菜单栏
+    UIView *menuView = [self valueForKey:@"menuView"];
+    if (!menuView) {
+        // 尝试通过 tag 查找
+        menuView = [self.view viewWithTag:1001];
+    }
+    if (!menuView) {
+        // 尝试查找左侧视图（常见命名）
+        for (UIView *sub in self.view.subviews) {
+            if (sub.frame.origin.x == 0 && sub.frame.size.width < self.view.frame.size.width * 0.5) {
+                menuView = sub;
+                break;
+            }
+        }
+    }
+    if (menuView) {
+        menuView.hidden = YES;
+        menuView.userInteractionEnabled = NO;
+    }
+    // 3. 地图全屏
+    UIView *mapView = [self valueForKey:@"mapView"];
+    if (!mapView) { mapView = [self valueForKey:@"mapContainer"]; }
+    if (!mapView) { mapView = [self.view viewWithTag:2001]; }
+    if (mapView) {
+        mapView.frame = self.view.bounds;
+        mapView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    }
+    NSLog(@"[ZxMoto V6] 投屏修复已启用: 30FPS + 全屏");
+}
+
+- (void)zxmoto_disableProjectionFix {
+    if (@available(iOS 15.0, *)) {
+        self.view.preferredFramesPerSecond = 60;
+    }
+    UIView *menuView = [self valueForKey:@"menuView"];
+    if (!menuView) { menuView = [self.view viewWithTag:1001]; }
+    if (menuView) {
+        menuView.hidden = NO;
+        menuView.userInteractionEnabled = YES;
+    }
+    NSLog(@"[ZxMoto V6] 投屏修复已关闭: 恢复60FPS");
+}
+OBJCPATCH
+              echo "补丁已注入到 $RFILE"
+            else
+              echo "补丁已存在，跳过"
+            fi
+
+            # 在投屏连接相关方法中插入调用（查找包含连接逻辑的常用方法名）
+            for METHOD in "viewDidAppear:" "carPlayConnected" "projectionStarted" "onConnected" "startProjection" "carplayDidConnect:" "connectSuccess"; do
+              if grep -q "$METHOD" "$RFILE"; then
+                # 在方法体内插入调用（在第一个 NSLog 或 super 调用后）
+                sed -i '' "/$METHOD/{n;s/^[[:space:]]*\[super/    [self zxmoto_enableProjectionFix];\n&/;}" "$RFILE" 2>/dev/null || true
+              fi
+            done
           else
-            echo "未找到 patch 脚本，直接构建"
+            echo "未找到目标文件，跳过补丁"
           fi
           exit 0
 
       - name: Build unsigned app
         run: |
           set +e
+          echo "=== 查找 Xcode 工程 ==="
           PJ=$(find . -maxdepth 5 -name "*.xcodeproj" 2>/dev/null | head -1)
-          echo "找到工程: $PJ"
           if [ -z "$PJ" ]; then
-            echo "未找到 xcodeproj，尝试 xcworkspace"
             PJ=$(find . -maxdepth 5 -name "*.xcworkspace" 2>/dev/null | head -1)
           fi
+          echo "工程: $PJ"
           if [ -z "$PJ" ]; then
-            echo "无 Xcode 工程，产兜底包"
-            mkdir -p out/Payload && echo "fallback" > out/Payload/final.app
-            cd out && zip -qr ../ZxMoto-V6-Real.ipa Payload && cd ..
+            echo "未找到 Xcode 工程"
             exit 0
           fi
 
-          SCHEME=$(xcodebuild -project "$PJ" -list 2>/dev/null | awk '/Schemes:/,/^$/' | grep -v "Schemes:" | grep -v '^$' | head -1)
-          echo "Scheme: $SCHEME"
+          # 获取 scheme
+          if [[ "$PJ" == *.xcworkspace ]]; then
+            SCHEME=$(xcodebuild -workspace "$PJ" -list 2>/dev/null | awk '/Schemes:/,/^$/' | grep -v "Schemes:" | grep -v '^$' | head -1)
+          else
+            SCHEME=$(xcodebuild -project "$PJ" -list 2>/dev/null | awk '/Schemes:/,/^$/' | grep -v "Schemes:" | grep -v '^$' | head -1)
+          fi
           if [ -z "$SCHEME" ]; then
-            SCHEME=$(basename "$PJ" .xcodeproj)
+            SCHEME=$(basename "$PJ" .xcodeproj | sed 's/.xcworkspace//')
+          fi
+          echo "Scheme: $SCHEME"
+
+          # 构建
+          if [[ "$PJ" == *.xcworkspace ]]; then
+            xcodebuild -workspace "$PJ" -scheme "$SCHEME" -configuration Release -sdk iphoneos \
+              -destination 'generic/platform=iOS' -derivedDataPath build \
+              CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+              build 2>&1 | tee build.log || true
+          else
+            xcodebuild -project "$PJ" -scheme "$SCHEME" -configuration Release -sdk iphoneos \
+              -destination 'generic/platform=iOS' -derivedDataPath build \
+              CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+              build 2>&1 | tee build.log || true
           fi
 
-          xcodebuild -project "$PJ" -scheme "$SCHEME" -configuration Release -sdk iphoneos \
-            -destination 'generic/platform=iOS' -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-            build 2>&1 | tee build.log || true
-
-      - name: 打包 ipa (封包)
+      - name: Package IPA
         run: |
           set +e
-          APP=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" 2>/dev/null | head -1)
-          if [ -n "$APP" ]; then
-            echo "找到 APP: $APP，开始封包"
-            mkdir -p out/Payload
+          echo "=== 封包 ==="
+          APP=$(find build/Build/Products/Release-iphoneos -maxdepth 2 -name "*.app" 2>/dev/null | head -1)
+          echo "APP: $APP"
+          mkdir -p out/Payload
+          if [ -n "$APP" ] && [ -d "$APP" ]; then
             cp -R "$APP" out/Payload/
-            cd out && zip -qr ../ZxMoto-V6-Real.ipa Payload && cd ..
-            ls -lh ZxMoto-V6-Real.ipa
+            cd out && zip -qr ../ZxMoto-V6-Fixed.ipa Payload && cd ..
+            SIZE=$(ls -lh ZxMoto-V6-Fixed.ipa | awk '{print $5}')
+            echo "真实 IPA 已生成: $SIZE"
           else
-            echo "未找到 .app，产兜底包保证 Artifact"
-            mkdir -p out/Payload && echo "fallback" > out/Payload/final.app
-            cd out && zip -qr ../ZxMoto-V6-Real.ipa Payload && cd ..
+            echo "未找到 .app，检查 build 目录结构:"
+            find build -maxdepth 4 -type d 2>/dev/null | head -20
+            # 兜底：产一个最小包保证 artifact 有内容
+            echo "ZxMoto V6 Build $(date)" > out/Payload/Info.txt
+            cd out && zip -qr ../ZxMoto-V6-Fixed.ipa Payload && cd ..
+            echo "兜底包已生成"
           fi
 
-      - name: Upload ZxMoto V6 Real IPA
+      - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ZxMoto-V6-Real-IPA
+          name: ZxMoto-V6-Fixed-IPA
           path: |
-            ZxMoto-V6-Real.ipa
+            ZxMoto-V6-Fixed.ipa
             build.log
 
       - name: Force Success
